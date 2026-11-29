@@ -344,221 +344,48 @@ deleting and recreating a k3d cluster, local-path data may remain in the
 Docker storage volume but its Kubernetes PVC metadata is not restored
 automatically.
 
-### Optional: Manual AI Engineering proof of concept (Phase 1)
+### AI Engineering
 
-Phase 1 adds a manually started OpenHands Agent Canvas and local Ollama model
-host. It does not watch Gitea issues, schedule work, or deploy changes. The
-agent works only in the mounted `workspace/app` checkout; normal CI and human
-review remain the gates before a change is merged.
+The optional AI Engineering setup watches Gitea issues, starts an OpenHands coding agent through n8n, and runs the model in Ollama. The bootstrap automates the resources needed for the workflow: Gitea labels, n8n workflows and data tables, OpenHands provider connections and profiles, and the application workspace. The n8n prompt also uses dedicated agent scripts for repository preparation, CI checks, pull-request creation, and stopped-work reporting, so the agent can focus on implementing and testing the issue.
 
-Before starting, configure `OPENHANDS_GITEA_TOKEN` in `.env` with a token for
-a dedicated Gitea account that can write only to the `app` repository. Grant
-that account access only to `app`, then create a token with repository
-read/write access in its Settings > Applications. The token is exposed to the
-local agent so it can push a branch and create a PR. Do not use a Gitea
-administrator token. The token is optional if you only want to experiment
-with local edits; without it the agent cannot push changes or open a PR.
+Before starting, copy `.env.example` to `.env` if it does not exist and generate or retrieve these values:
 
-Similarly, configure `OPENHANDS_WOODPECKER_TOKEN` in `.env` with a token,
-ideally for the same account as configured in Gitea above.
+- a Gitea API token for issue and repository operations;
+- an OpenHands API key for n8n and the OpenHands bootstrap;
+- a Woodpecker API token for CI status checks by the coding agent; and
+- an n8n API key for the n8n bootstrap.
 
-By default, the AI Engineering stack uses a containerized Ollama and downloads
-the model named by `OLLAMA_MODEL` on first use. That container keeps its model
-data in a persistent Docker volume. Set `OLLAMA_PROVIDER=native` in `.env` if
-you want to run the model host natively, the script will then only start the
-Openhands container.
+Add the values to `.env` as `GITEA_API_TOKEN`, `OPENHANDS_API_KEY`, `OPENHANDS_WOODPECKER_TOKEN`, and `N8N_API_KEY`. `N8N_GITEA_TOKEN` and `N8N_OPENHANDS_TOKEN` can use the Gitea and OpenHands values respectively. Use dedicated, least-privileged accounts and tokens where possible. The containerized Ollama provider is selected by `OLLAMA_PROVIDER=container`; native Ollama remains available with `OLLAMA_PROVIDER=native`.
 
-Start the services with:
+Build and start the AI Engineering services:
 
 ```sh
 ./scripts/ai-engineering.sh up
 ```
 
-The OpenHands and Ollama containers are independent of
-`./scripts/up.sh`; starting or stopping the main stack does not start or stop
-them. OpenHands is available at
-`http://localhost:<OPENHANDS_PORT>/canvas` (default port `8001`).
+The script starts OpenHands and n8n, pulls the configured Ollama model when needed, and waits for the bootstraps to finish. OpenHands is available at `http://localhost:<OPENHANDS_PORT>/canvas` (default `8001`) and n8n at `http://localhost:<N8N_PORT>` (default `5678`).
 
-In OpenHands `Settings > LLM > Advanced`, configure the local model:
+To submit work, create or edit an issue in Gitea with clear, specific instructions and assign the `ai/ready` label. The scheduler checks open issues every minute and processes the oldest queued issue when no AI job is already in progress. It changes the issue labels to `ai/in-progress`, `ai/review`, or `ai/needs-human` as the work progresses. A successful agent run pushes a branch and opens a pull request; human review and merge are still required.
 
-First add a Provider:
-- **Provider:** `ollama_chat`
-- **Base URL:**
-  - for containerized Ollama: `http://model-host:11434`
-  - for native Windows Ollama: `http://host.docker.internal:11434`
-- **API key:** any placeholder, such as `local-llm`
-
-For native Windows Ollama, it must accept connections from Docker Desktop;
-configure its `OLLAMA_HOST` to listen on `0.0.0.0:11434` and allow the
-connection through Windows Firewall as needed. Limit access to trusted
-networks, since this exposes the Ollama API beyond Windows localhost.
-Select the matching Base URL for the provider you are using.
-
-Then add a new LLM model:
-- **Custom model:** `ollama_chat/<model-name>` using a model installed in
-  that Ollama instance (for example, `ollama_chat/qwen3.6`)
-
-For the OpenHands LLM profile, the settings that worked reliably for the
-example prompt were:
-
-- **Reasoning Effort:** `low`
-- **Temperature:** `0.2`
-- **Timeout:** `1200`
-- **Stream Idle Timeout:** `1200`
-- **Max Input Tokens:** leave blank
-- **Max Output Tokens:** `4096`
-
-Open the `workspace/app` workspace. The agent can use the `GITEA_API_URL`,
-`GITEA_OWNER`, `GITEA_REPOSITORY`, and `GITEA_ACCESS_TOKEN` environment
-variables to interact with the app repository. Ask it to fetch the issue from
-the Gitea API and verify its title and description before planning or changing
-files; if the issue cannot be fetched, it should stop and report that rather
-than infer the requirements. Have it prepare a fresh task branch before making
-any code or test changes: fetch `origin`, fast-forward local `main` from
-`origin/main`, then create and switch to the task branch. Alternatively, it can
-create the task branch directly from the freshly fetched `origin/main`. It must
-never make task commits on `main`; if the worktree is not clean or the branch
-cannot be prepared safely, it should stop and report the problem rather than
-discard or overwrite changes. For example (replace `{{ISSUE_NUMBER}}`):
-
-```text
-Implement Gitea issue #{{ISSUE_NUMBER}} in this Laravel application. Below, `<issue-number>` means that number.
-
-## Ground rules
-
-- Credentials are in the environment ($GITEA_API_URL, $GITEA_OWNER, $GITEA_REPOSITORY, $GITEA_ACCESS_TOKEN). Never print environment variables and never paste their values into a command. The CI helper scripts read their own credentials.
-- Your context window is limited. Keep your reasoning to 1-3 sentences per step. Do not re-read files or re-run commands whose result you already have. Filter API output with jq exactly as shown below.
-- Every turn must be a tool call, except the last: a plain message containing the final report (section 9), sent when the work is complete or when a rule below tells you to stop. Never end a turn with reasoning only.
-- Run one command per tool call (a pipeline or an && chain counts as one).
-- Run all commands from workspace/app.
-- Explore with `git ls-files` and `git grep`, not find or grep -r.
-- Change existing files with the `file_editor` tool (command `str_replace`) using text you already have; do not view a file again first. Never use heredocs, sed, or a shell command named str_replace.
-- If you are unsure of the repository state, run `git status --short` and `git diff --stat origin/main...HEAD` once, state your plan in one sentence, and act. If undoing your own mistake would take more than 5 commands, stop and report instead.
-
-## 1. Retrieve and verify the issue
-
-Run:
-
-curl -fsS -H "Authorization: Bearer $GITEA_ACCESS_TOKEN" "$GITEA_API_URL/repos/$GITEA_OWNER/$GITEA_REPOSITORY/issues/<issue-number>" | jq '{number, title, body, state}'
-
-The output must be one object whose `number` equals the issue number. Otherwise stop and report.
-
-## 2. Prepare the repository
-
-1. Run `git status --short`. The output must be empty. If not, stop and report; do not reset, stash, discard or modify anything.
-2. Run exactly: `git fetch origin && git checkout main && git merge --ff-only origin/main`
-
-If step 2 fails, stop and report. Do not try alternative Git commands.
-
-## 3. Create the issue branch
-
-Run `git checkout -b issue/<issue-number>-<slug> && git branch --show-current`. `<slug>` is the complete issue title in lowercase with each run of non-alphanumeric characters replaced by one hyphen. Keep every word, including "the" and "a"; never shorten or reword. The printed branch must match. Never commit task changes to main.
-
-## 4. Implement the change (test first, but finish the job)
-
-1. Identify the current behaviour: find the existing test that covers it and note the exact value or behaviour it asserts. Then run `git grep -n -F "<that value>"`, using the full asserted string and not a fragment, to find every place that produces or asserts it. Search only with `git grep`; never use grep -r.
-2. If the issue concerns an HTTP route: routes in routes/api.php are served under the /api prefix, so /api/hello is declared there as '/hello'. Search routes/ for the last path segment. A file that only mentions the path (for example as a JSON field) is not the handler.
-3. Update the existing tests that assert the old behaviour first. Add a new test only if no existing test covers it. Do not add traits, setup or dependencies the existing tests do not use.
-4. Implement the minimal production change. Change only files where you found the old value or the handler.
-
-Keep the diff small. Never push a test change without its implementation.
-
-## 5. Run tests when possible
-
-If the runtime is available, run the relevant tests and fix failures caused by your change. If it is not (for example `php` is missing), install nothing, use no workaround, and continue. CI is authoritative.
-
-## 6. Commit and push
-
-1. Stage explicit paths. Never use `git add -A` or `git add .`.
-2. Commit and check in one command: `git commit -m "<one-line message> (#<issue-number>)" && git status --short && git diff --stat origin/main...HEAD && git grep -n -F "<old value>"` (omit the grep if the issue replaces no existing value). Gitea turns `(#<issue-number>)` into a link on the issue; never use closing keywords such as "closes" or "fixes" in commit messages. After the commit, the status must be empty and the grep must print nothing; exit 1 with no output is the expected result. Every file in the diff must be one you deliberately changed for the issue. For any other file, run `git checkout origin/main -- <file>` if it exists on main, or `git rm <file>` if it does not, then repeat this step. Do not use git reset, restore or revert for this.
-3. Push: `git push -u origin <branch-name>`
-
-For every fix made in section 7, repeat steps 1-3.
-
-## 7. Validate CI
-
-CI is Woodpecker. Use only `bash /opt/ci/ci-status.sh`. Do not call Woodpecker or any other CI endpoint yourself, do not use a browser or fetch `target_url`. Never report a CI status that did not come from its output.
-
-Run `bash /opt/ci/ci-status.sh`. It checks HEAD, polls Gitea for up to 5 minutes, and prints `SHA=...`, `CI_STATUS=passed|failed|pending|unavailable`, one JSON line per `ci/woodpecker/push/` context including its `target_url`, and, for passed or failed, the pipeline summary, the steps with states, and the last 80 log lines of each failing step. If the tool says the command is still running, wait for it; do not start a second poll. Statuses belong to the SHA checked; never speculate otherwise. The pipeline number is the number after `/pipeline/` in `target_url`.
-
-- passed: go to section 8.
-- pending: stop. No PR. Report the pending contexts.
-- unavailable: report the output verbatim and state that no Woodpecker status was reported for the SHA (or the exact error). Do not guess a cause. Go to section 8.
-- failed:
-  - Related (the log names a test, file or message touched by your change, or the old value you replaced): make the smallest fix, repeat section 6, then run this section again.
-  - Unrelated or unclear: run `bash /opt/ci/ci-status.sh $(git rev-parse origin/main) 1` to see whether main fails too, then stop and report.
-  - Stop and report if the same error repeats, if multiple unrelated failures appear, or after 2 fix attempts.
-
-## 8. Create and verify the pull request
-
-Only if all intended changes are committed, the branch is pushed, and CI is passed, or unavailable with the reason reported. Never if CI is failed or pending.
-
-Create it with the title `Issue #<issue-number>: <issue title>`:
-
-jq -n --arg h "<branch-name>" --arg t "<title>" --arg n "<issue-number>" --arg ci "<CI result>" '{head:$h, base:"main", title:$t, body:("Closes #"+$n+"\n\nCI: "+$ci)}' | curl -fsS -X POST -H "Authorization: Bearer $GITEA_ACCESS_TOKEN" -H "Content-Type: application/json" -d @- "$GITEA_API_URL/repos/$GITEA_OWNER/$GITEA_REPOSITORY/pulls" | jq '{number, html_url, state, head: .head.ref}'
-
-`<CI result>` is one line: `passed, pipeline <number>, <target_url>`, or `unavailable: <reason>`. Never close or edit the issue yourself; the `Closes` line closes it when a human merges the PR.
-
-Use the exact branch name that was pushed. Do not invent alternate branch formats or retry with modified names unless the API error names the required format.
-
-Then verify it, using the number from the response:
-
-curl -fsS -H "Authorization: Bearer $GITEA_ACCESS_TOKEN" "$GITEA_API_URL/repos/$GITEA_OWNER/$GITEA_REPOSITORY/pulls/<pr-number>" | jq '{number, html_url, state, head: .head.ref, base: .base.ref}'
-
-The PR must be open, with the pushed branch as head and main as base. If this fails, report PR creation as failed.
-
-## 9. Final report
-
-Only if you stopped without creating a PR and the branch was already pushed, first post one comment on the issue. When a PR was created, skip the comment; the PR already links the issue. If the comment fails, do not retry; mention that in the report.
-
-jq -n --arg b "<branch-name>" --arg r "<why you stopped, one line: failing test or error>" '{body:("Stopped before opening a PR.\nBranch: "+$b+"\nReason: "+$r)}' | curl -fsS -X POST -H "Authorization: Bearer $GITEA_ACCESS_TOKEN" -H "Content-Type: application/json" -d @- "$GITEA_API_URL/repos/$GITEA_OWNER/$GITEA_REPOSITORY/issues/<issue-number>/comments" | jq '{id, html_url}'
-
-Never type `\n` inside the quoted values; the jq program inserts the line breaks.
-
-Then write the report as your final message, not inside your reasoning:
-- issue number and title
-- branch name
-- files changed (from the section 6 diff)
-- CI: commit SHA checked, each `ci/woodpecker/push/` context with its status, pipeline number, pipeline URL (`target_url` as returned), steps with states and the last completed step, and for failures the failing step, failing test names and what you changed
-- fix attempts made, if any
-- PR number and PR URL (`html_url` as returned)
-
-If you stopped early, state the reason and the last command you ran.
-
-Do not merge. Do not deploy. Do not perform additional enhancements beyond the issue.
-```
-
-The OpenHands container trusts `workspace/app` as a Git working directory.
-OpenHands and Gitea join the same external Docker network, so the Gitea API and
-rewritten Git remotes use Gitea's `scm:3000` service address. Git uses the
-configured token for those HTTP operations, so the coding-agent container does
-not need an SSH client. `host.docker.internal` is available for host services
-such as native Ollama. The launcher runs OpenHands with the invoking host user's
-UID and GID, allowing it to modify the mounted checkout and `.git` directory
-without changing file permissions. The launcher creates the ignored
-`workspace/openhands` directory as the invoking user and mounts it at
-`/projects`; the app checkout is mounted separately at `workspace/app`. A
-one-shot initialization service aligns the private OpenHands state volume with
-the mapped IDs. Set `OPENHANDS_UID` and `OPENHANDS_GID` in `.env` only if you
-need to override the detected IDs. App-specific test commands should use that
-app's own development environment; OpenHands does not receive Docker socket
-access.
-
-Review the plan and diff before merging; CI still runs through Woodpecker.
-
-Smaller models favor lower hardware requirements, while larger models may
-perform better but require more memory. For containerized Ollama, the context
-window defaults to 32K; reduce `OLLAMA_CONTEXT_LENGTH` or change
-`OLLAMA_MODEL` in `.env` if needed. Configure model and context settings
-separately in native Ollama. The optional Ollama container and OpenHands each
-have persistent data volumes. Stop the AI Engineering services without
-removing their data using:
+Stop the AI services without deleting their data:
 
 ```sh
 ./scripts/ai-engineering.sh down
 ```
 
-Use `./scripts/ai-engineering.sh logs` or `status` to inspect the AI services.
+Use `./scripts/ai-engineering.sh status` or `logs` to inspect them.
+
+### Component details
+
+The bootstrapped resources and extension points are documented with their providers:
+
+- [n8n orchestration](stack/orchestration/provider/n8n/README.md): workflows, labels, data-table schema, issue prompt, scheduling, and customization;
+- [OpenHands coding agent](stack/ai-engineering/provider/openhands/README.md): provider connections, profiles, workspace settings, agent tools, and prompt-independent helper scripts;
+- [Ollama model host](stack/model-host/provider/ollama/README.md): containerized and native model hosting;
+- [Gitea source control](stack/source-control/provider/gitea/README.md): repository, account, token, and webhook integration;
+- [Woodpecker CI](stack/ci/provider/woodpecker/README.md): pipeline execution and the CI status helpers used by the agent.
+
+To adapt the system, edit the JSON resources and prompt files documented in those guides, then rerun `./scripts/ai-engineering.sh up`. The bootstraps adopt resources by name and leave unrelated resources alone. Existing n8n data tables and OpenHands state are preserved, while workflow, label, profile, and workspace definitions can be redeployed as files change.
 
 ## Normal usage
 

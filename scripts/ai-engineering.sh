@@ -6,7 +6,7 @@ cd "$ROOT_DIR"
 
 usage() {
   printf 'Usage: %s <up|down|logs|status>\n' "$0"
-  printf 'Start or manage OpenHands and the optional containerized Ollama service.\n'
+  printf 'Start or manage OpenHands, n8n, and the optional Ollama service.\n'
 }
 
 error() {

@@ -8,5 +8,5 @@ stored in the `${STACK_NAME}-ollama-data` Docker volume. It starts only when
 
 The default model is configured by `OLLAMA_MODEL` in `.env` and downloaded
 the first time the containerized provider starts. The default configuration
-uses native Ollama on the host instead. See the [AI Engineering guide](../../../../README.md#optional-manual-ai-engineering-proof-of-concept-phase-1)
+uses native Ollama on the host instead. See the [AI Engineering guide](../../../../README.md#ai-engineering)
 for provider configuration.
