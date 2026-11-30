@@ -824,6 +824,7 @@ must survive container or cluster recreation.
   - `scripts/copy-templates.sh` — render app and/or GitOps templates from `.env`
     into empty initial clones or clean existing clones for a single-target refresh
   - `scripts/render-templates.py` — renderer used by `copy-templates.sh`
+  - `scripts/ai-engineering.sh` — start, stop, and inspect the optional AI Engineering services
 - `stack/` — runtime components and provider-specific configuration
   - `stack/docker-compose.yaml` — shared Docker Compose network configuration
   - `stack/source-control/provider/gitea/` — Gitea
@@ -834,6 +835,9 @@ must survive container or cluster recreation.
   - `stack/gitops/provider/flux/` — Flux bootstrap and teardown
   - `stack/monitoring/provider/kubernetes/` — observability provider configuration
     and manifests, rendered into GitOps for Flux to apply
+  - `stack/orchestration/provider/n8n/` — n8n workflow orchestrator
+  - `stack/ai-engineering/provider/openhands/` — OpenHands coding agent
+  - `stack/model-host/provider/ollama/` — Ollama model host
 - `templates/` — source files rendered into the application and GitOps
   repositories
   - `templates/app-go/`, `templates/app-laravel/`, and `templates/app-vue/` —
