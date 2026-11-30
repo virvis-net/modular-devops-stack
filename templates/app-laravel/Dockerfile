@@ -25,7 +25,6 @@ FROM app AS devcontainer
 
 ARG UID=1000
 ARG GID=1000
-
 RUN groupadd -g ${GID} devuser \
     && useradd -m -u ${UID} -g ${GID} -s /bin/bash devuser
 
@@ -35,6 +34,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 ENV APP_ENV=local \
     APP_DEBUG=true
+USER devuser
 
 FROM app AS runtime
 
