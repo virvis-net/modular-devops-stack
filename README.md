@@ -374,7 +374,7 @@ Build and start the AI Engineering services:
 ./scripts/ai-engineering.sh up
 ```
 
-The script starts OpenHands and n8n, pulls the configured Ollama model when needed, and waits for the bootstraps to finish. OpenHands is available at `http://localhost:<OPENHANDS_PORT>/canvas` (default `8001`) and n8n at `http://localhost:<N8N_PORT>` (default `5678`).
+The script starts OpenHands and n8n, pulls the configured Ollama model when needed, and waits for the bootstraps to finish. OpenHands is available at [http://localhost:8001/canvas](http://localhost:8001/canvas) (replace the port with `OPENHANDS_PORT` if you changed it) and n8n at [http://localhost:5678](http://localhost:5678) (replace the port with `N8N_PORT` if you changed it).
 
 To submit work, create or edit an issue in Gitea with clear, specific instructions and assign the `ai/ready` label. The scheduler checks open issues every minute and processes the oldest queued issue when no AI job is already in progress. It changes the issue labels to `ai/in-progress`, `ai/review`, or `ai/needs-human` as the work progresses. A successful agent run pushes a branch and opens a pull request; human review and merge are still required.
 
