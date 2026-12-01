@@ -13,6 +13,10 @@ This is a Laravel application. These rules extend the rules above.
 ### Locating code
 - Routes in routes/api.php are served under the /api prefix, so /api/hello is declared there as '/hello'. Add new API routes there without the /api prefix.
 - For existing behaviour, search routes/ for the last path segment. The handler is the closure or controller method registered for that route.
+- Start with the framework's conventional locations before performing broader repository discovery.
+- When an issue references an existing route, endpoint, controller, request, resource, model, migration, test, command, job, event, listener, provider, middleware, config entry or view, first inspect the Laravel conventional locations for that component.
+- Use broader repository searches only if the implementation cannot be located through Laravel conventions.
+- For API endpoints, inspect routes/api.php before performing repository-wide searches.
 
 ### Generators
 - Run each generator once, then run `git status --short` to see where it created files. Use the files and namespaces exactly as generated. Do not move them, do not generate a second copy, and do not hand-write a file a generator already created.
