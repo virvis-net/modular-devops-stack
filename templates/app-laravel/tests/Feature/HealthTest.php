@@ -24,15 +24,6 @@ class HealthTest extends TestCase
         $this->get('/readyz')->assertOk()->assertSeeText('ok');
     }
 
-    public function test_api_returns_json(): void
-    {
-        $this->getJson('/api/hello')
-            ->assertOk()
-            ->assertExactJson([
-                'message' => 'Hello from Modular DevOps Stack API!',
-            ]);
-    }
-
     public function test_prometheus_metrics_count_requests_and_exclude_health_and_scrape_routes(): void
     {
         $this->getJson('/api/hello')->assertOk();

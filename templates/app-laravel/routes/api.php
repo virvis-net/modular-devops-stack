@@ -1,12 +1,6 @@
 <?php
 
-use Illuminate\Support\Facades\Log;
+use App\Http\Controllers\HelloController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/hello', function () {
-    Log::info('Demo API request handled', ['route' => 'api/hello']);
-
-    return response()->json([
-        'message' => 'Hello from Modular DevOps Stack API!',
-    ]);
-});
+Route::get('/hello', HelloController::class);

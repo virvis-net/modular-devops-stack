@@ -18,5 +18,20 @@ return Application::configure(basePath: $basePath)
         $middleware->append(RecordHttpMetrics::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->render(function (\Illuminate\Validation\ValidationException $e, \Illuminate\Http\Request $request) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => $e->validator->errors()->first(),
+                ], 422);
+            }
+        });
+
+        $exceptions->render(function (\Throwable $e, \Illuminate\Http\Request $request) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => config('app.debug') ? $e->getMessage() : 'An error occurred.',
+                ], 500);
+            }
+        });
     })
     ->create();
