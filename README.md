@@ -1,5 +1,11 @@
 # Modular DevOps Stack
 
+A local-first lab for learning, experimenting with, and composing a complete
+DevOps system. It combines source control, CI, container delivery, runtime
+platforms, GitOps, ingress, observability, and AI-assisted engineering.
+
+## Overview
+
 Modular DevOps Stack is a local-first **skeleton for simulating a complete
 DevOps system**. It provides a working example of how source control, CI,
 container images, Kubernetes, GitOps delivery, ingress, and observability fit
@@ -18,6 +24,12 @@ delivery flow, described in terms of component responsibilities, is:
 3. A GitOps reconciler applies that exact image digest to staging.
 4. To promote a validated image, update production's desired configuration to
    use the same digest. The reconciler then applies that image to production.
+
+An optional AI Engineering layer adds n8n issue orchestration, OpenHands coding
+sessions, and Ollama models. Gitea issues with AI labels are queued and
+processed automatically: the coding agent prepares a branch, implements and
+tests the change, checks CI, and opens a pull request for human review.
+Containerized Ollama or a native host Ollama instance can provide the model.
 
 The stack is intentionally small and local. The components and example app
 form an end-to-end path that can be inspected, tested, and adapted.

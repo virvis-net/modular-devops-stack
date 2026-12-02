@@ -1,13 +1,20 @@
 # Changelog
 
-## Unreleased
-- Added an optional, manually started OpenHands and Ollama proof of concept
-  for AI-assisted app changes, with a scoped workspace mount and separate
-  persistent model and agent data.
-- Made the containerized Ollama provider optional and documented native host
-  Ollama connectivity from OpenHands.
-- Added safe-directory configuration and SSH-to-HTTP URL rewriting for
-  OpenHands Git operations.
+## 1.2.0 - AI Engineering capability
+- Added n8n workflows that queue labelled Gitea issues and orchestrate AI
+  Engineering jobs.
+- Added optional OpenHands coding sessions with persistent state and isolated
+  application workspaces.
+- Added Ollama model hosting through either a containerised provider or native
+  host connectivity.
+- Added automated issue-to-PR workflows including scripted branch preparation,
+  CI validation, pull request creation, persistent agent state, scoped
+  workspace mounts and safe Git operations.
+- Added SMTP configuration and email notifications for Gitea to improve issue
+  and pull-request visibility.
+- Enhanced the Laravel template with a Controller, Request, Service and
+  Resource architecture pattern, Laravel Pint support, improved Dev Container
+  integration and expanded feature-test coverage.
 
 ## 1.1.1 - Documentation updates
 - Reorganized the README installation walkthrough and clarified setup,
