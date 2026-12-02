@@ -202,8 +202,8 @@ class HttpMetrics
     private function escapeLabel(string $value): string
     {
         return str_replace(
-            ["\\", "\n", '"'],
-            ["\\\\", "\\n", '\\"'],
+            ['\\', "\n", '"'],
+            ['\\\\', '\\n', '\\"'],
             $value
         );
     }

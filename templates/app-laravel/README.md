@@ -348,6 +348,14 @@ For local development, copy `.env.example` to `.env`, install dependencies
 with Composer, and run `php artisan key:generate` before using encrypted
 cookies, sessions, or other application encryption.
 
+### Code style with Laravel Pint
+
+This project uses Laravel Pint to enforce consistent PHP coding standards.
+Run the following commands locally to check and fix code style:
+
+- `composer lint` — validates code style without modifying files. Exits with a non-zero status when violations are detected.
+- `composer format` — automatically fixes code style issues.
+
 The image uses FrankenPHP and Caddy for HTTP serving. The separate metrics
 listener remains a lightweight PHP listener on an internal, unrouted port.
 The Caddy configuration caps PHP request execution at four concurrent
