@@ -1,12 +1,21 @@
 services:
   scm:
-    image: docker.gitea.com/gitea:28.2.0
+    image: docker.gitea.com/gitea:28
     restart: always
     environment:
       - USER_UID=1000
       - USER_GID=1000
       - GITEA__server__ROOT_URL=${GITEA_ROOT_URL}
-      - GITEA__webhook__ALLOWED_HOST_LIST=${GITEA_ALLOWED_HOSTS}
+      - GITEA__security__ALLOWED_HOST_LIST=${GITEA_ALLOWED_HOSTS}
+      - GITEA__security__EGRESS_MODE=lax
+      - GITEA__service__ENABLE_NOTIFY_MAIL=${GITEA_MAIL_NOTIFY:-false}
+      - GITEA__mailer__ENABLED=${GITEA_MAIL_ENABLED:-false}
+      - GITEA__mailer__FROM=${GITEA_MAIL_FROM}
+      - GITEA__mailer__PROTOCOL=${GITEA_MAIL_PROTOCOL}
+      - GITEA__mailer__SMTP_ADDR=${GITEA_MAIL_SMTP_ADDR}
+      - GITEA__mailer__SMTP_PORT=${GITEA_MAIL_SMTP_PORT}
+      - GITEA__mailer__USER=${GITEA_MAIL_USER}
+      - GITEA__mailer__PASSWD=${GITEA_MAIL_PASSWORD}
     volumes:
       - gitea-data:/data
       # For visible host-folder storage, replace the named volume above with:
