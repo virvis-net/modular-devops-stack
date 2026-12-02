@@ -22,6 +22,8 @@ services:
       - "${N8N_PORT:-5678}:5678"
     volumes:
       - n8n-data:/home/node/.n8n
+      # For visible host-folder storage, replace the named volume above with:
+      # - ${PWD}/stack/orchestration/provider/n8n/data:/home/node/.n8n
       - ./orchestration/provider/n8n/prompts:/assets/prompts:ro
     networks:
       - shared

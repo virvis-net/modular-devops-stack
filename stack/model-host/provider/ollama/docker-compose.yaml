@@ -9,6 +9,8 @@ services:
       OLLAMA_CONTEXT_LENGTH: ${OLLAMA_CONTEXT_LENGTH:-32768}
     volumes:
       - ollama-data:/root/.ollama
+      # For visible host-folder storage, replace the named volume above with:
+      # - ${PWD}/stack/model-host/provider/ollama/data:/root/.ollama
     networks:
       - shared
 
