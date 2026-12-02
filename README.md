@@ -1029,6 +1029,15 @@ must survive container or cluster recreation.
   coding models use GPU, planning models can use NPU, ie GPU for code
   generation and NPU for retrieval, embeddings, classification and
   summarisation.
+- Each OpenHands conversation should use a dedicated workspace. The
+  current implementation uses a single workspace for all conversations, so
+  context is lost when the container is stopped or restarted. A future
+  improvement is to create a new workspace for each issue, clone the repository
+  and possibly persist it in a volume, so the agent can continue working on an
+  issue even after the container is stopped or restarted.
+- Enable multi-stack support for the AI Engineering workflow, so that an
+  OpenHands agent can work on issues of different repositories hosted in the
+  same Gitea instance.
 
 ## Project layout
 
