@@ -569,7 +569,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        1824,
+        2048,
         -160
       ],
       "id": "59fcebe0-a08c-460b-9a6d-4f466468e7d2",
@@ -590,13 +590,13 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"body\": \"✅ AI processing completed. The generated changes are ready for review.\"\n}",
+        "jsonBody": "={\n  \"body\": {{ JSON.stringify(\"✅ AI processing completed. The generated changes are ready for review.\\n\\n\" + $('Query final response').item.json.response) }}\n}",
         "options": {}
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        1600,
+        1824,
         -192
       ],
       "id": "76d250cf-490d-40fd-ba9b-02459aae5d3f",
@@ -623,7 +623,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        2048,
+        2272,
         -160
       ],
       "id": "a6701c74-900d-41c5-a0d6-128b6ff78d6c",
@@ -824,6 +824,29 @@
         2464,
         512
       ]
+    },
+    {
+      "parameters": {
+        "url": "={{\n  `${$env.OPENHANDS_API_URL}/conversations/${$('Get conversation_id').item.json.conversation_id}/agent_final_response`\n}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Session-API-Key",
+              "value": "={{\n  $env.OPENHANDS_ACCESS_TOKEN\n}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d8e9451e-5392-4200-bd2f-bc34bb061f3f",
+      "name": "Query final response",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1600,
+        -192
+      ]
     }
   ],
   "pinData": {},
@@ -1000,7 +1023,7 @@
       "main": [
         [
           {
-            "node": "Leave comment Review",
+            "node": "Query final response",
             "type": "main",
             "index": 0
           }
@@ -1116,6 +1139,17 @@
           }
         ]
       ]
+    },
+    "Query final response": {
+      "main": [
+        [
+          {
+            "node": "Leave comment Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
@@ -1149,7 +1183,8 @@
         "13d51530-49af-40b2-ba2a-38c31b37b45c",
         "242beb91-e5ac-4d10-860a-a97d17af3d9e",
         "ab947a19-0819-47c2-aae1-4fb5b0bdb516",
-        "24221d17-05b0-4e71-9f29-cbfddbad19d6"
+        "24221d17-05b0-4e71-9f29-cbfddbad19d6",
+        "d8e9451e-5392-4200-bd2f-bc34bb061f3f"
       ]
     }
   ]
