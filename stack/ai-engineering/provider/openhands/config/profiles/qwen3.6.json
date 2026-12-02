@@ -1,0 +1,9 @@
+{
+  "model": "ollama_chat/qwen3.6",
+  "auth_type": "api_key",
+  "temperature": 0.1,
+  "timeout": 1800,
+  "stream_idle_timeout": 1800,
+  "max_output_tokens": 4096,
+  "reasoning_effort": "low"
+}

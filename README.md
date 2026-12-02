@@ -1,5 +1,11 @@
 # Modular DevOps Stack
 
+A local-first lab for learning, experimenting with, and composing a complete
+DevOps system. It combines source control, CI, container delivery, runtime
+platforms, GitOps, ingress, observability, and AI-assisted engineering.
+
+## Overview
+
 Modular DevOps Stack is a local-first **skeleton for simulating a complete
 DevOps system**. It provides a working example of how source control, CI,
 container images, Kubernetes, GitOps delivery, ingress, and observability fit
@@ -18,6 +24,12 @@ delivery flow, described in terms of component responsibilities, is:
 3. A GitOps reconciler applies that exact image digest to staging.
 4. To promote a validated image, update production's desired configuration to
    use the same digest. The reconciler then applies that image to production.
+
+An optional AI Engineering layer adds n8n issue orchestration, OpenHands coding
+sessions, and Ollama models. Gitea issues with AI labels are queued and
+processed automatically: the coding agent prepares a branch, implements and
+tests the change, checks CI, and opens a pull request for human review.
+Containerized Ollama or a native host Ollama instance can provide the model.
 
 The stack is intentionally small and local. The components and example app
 form an end-to-end path that can be inspected, tested, and adapted.
@@ -545,6 +557,49 @@ in, but Explore requires a login; the Mailpit inbox has no authentication.
 Loki and Tempo use local PVCs with finite retention, and those volumes are not
 backups. Prometheus data uses ephemeral pod storage.
 
+## AI Engineering
+
+The optional AI Engineering setup watches Gitea issues, starts an OpenHands coding agent through n8n, and runs the model in Ollama. The bootstrap automates the resources needed for the workflow: Gitea labels, n8n workflows and data tables, OpenHands provider connections and profiles, and the application workspace. The n8n prompt also uses dedicated agent scripts for repository preparation, CI checks, pull-request creation, and stopped-work reporting, so the agent can focus on implementing and testing the issue.
+
+Before starting, generate or retrieve these values:
+
+- a Gitea API token for issue and repository operations;
+- an OpenHands API key for n8n and the OpenHands bootstrap;
+- a Woodpecker API token for CI status checks by the coding agent; and
+- an n8n API key for the n8n bootstrap.
+
+Add the values to `.env` as `GITEA_API_TOKEN`, `OPENHANDS_API_KEY`, `OPENHANDS_WOODPECKER_TOKEN`, and `N8N_API_KEY`. `N8N_GITEA_TOKEN` and `N8N_OPENHANDS_TOKEN` can use the Gitea and OpenHands values respectively. Use dedicated, least-privileged accounts and tokens where possible. The containerized Ollama provider is selected by `OLLAMA_PROVIDER=container`; native Ollama remains available with `OLLAMA_PROVIDER=native`.
+
+Build and start the AI Engineering services:
+
+```sh
+./scripts/ai-engineering.sh up
+```
+
+The script starts OpenHands and n8n, pulls the configured Ollama model when needed, and waits for the bootstraps to finish. OpenHands is available at [http://localhost:8001/canvas](http://localhost:8001/canvas) (replace the port with `OPENHANDS_PORT` if you changed it) and n8n at [http://localhost:5678](http://localhost:5678) (replace the port with `N8N_PORT` if you changed it).
+
+To submit work, create or edit an issue in Gitea with clear, specific instructions and assign the `ai/ready` label. The scheduler checks open issues every minute and processes the oldest queued issue when no AI job is already in progress. It changes the issue labels to `ai/in-progress`, `ai/review`, or `ai/needs-human` as the work progresses. A successful agent run pushes a branch and opens a pull request; human review and merge are still required.
+
+Stop the AI services without deleting their data:
+
+```sh
+./scripts/ai-engineering.sh down
+```
+
+Use `./scripts/ai-engineering.sh status` or `logs` to inspect them.
+
+### Component details
+
+The bootstrapped resources and extension points are documented with their providers:
+
+- [n8n orchestration](stack/orchestration/provider/n8n/README.md): workflows, labels, data-table schema, issue prompt, scheduling, and customization;
+- [OpenHands coding agent](stack/ai-engineering/provider/openhands/README.md): provider connections, profiles, workspace settings, agent tools, and prompt-independent helper scripts;
+- [Ollama model host](stack/model-host/provider/ollama/README.md): containerized and native model hosting;
+- [Gitea source control](stack/source-control/provider/gitea/README.md): repository, account, token, and webhook integration;
+- [Woodpecker CI](stack/ci/provider/woodpecker/README.md): pipeline execution and the CI status helpers used by the agent.
+
+To adapt the system, edit the JSON resources and prompt files documented in those guides, then rerun `./scripts/ai-engineering.sh up`. The bootstraps adopt resources by name and leave unrelated resources alone. Existing n8n data tables and OpenHands state are preserved, while workflow, label, profile, and workspace definitions can be redeployed as files change.
+
 ## Guided exercises
 
 Try these after the initial installation to follow a request through the
@@ -605,6 +660,217 @@ Follow the [Release to production](#release-to-production) steps to promote
 the staging image. Compare the staging and production `digest` values and
 confirm that production uses the already-tested image rather than rebuilding
 it.
+
+### Test the AI Engineer
+
+The AI Engineering workflow can be tested by creating issues in the app repository and assigning the `ai/ready` label. The scheduler will automatically pick up the oldest queued issue, start an OpenHands session, and attempt to implement the requested change. Successful runs create a branch and open a pull request for human review.
+
+The examples below provide a progression from simple tasks to more challenging implementation work. Create a new Gitea issue, copy the title and description, and add the `ai/ready` label.
+
+#### Very easy: Build information endpoint
+
+**Title**
+
+```
+Add build information endpoint
+```
+
+**Description**
+
+```markdown
+Create an endpoint exposing runtime and build information.
+
+Endpoint:
+
+GET /api/build-info
+
+Response example:
+
+{
+  "application": "app",
+  "version": "1.0.0",
+  "environment": "production",
+  "php_version": "...",
+  "laravel_version": "...",
+  "git_commit": "..."
+}
+
+Requirements:
+
+- Read values from environment variables.
+- Return JSON.
+- Include tests.
+```
+
+#### Easy: Application settings API
+
+**Title**
+
+```
+Add application settings API
+```
+
+**Description**
+
+```markdown
+Implement a simple application settings API.
+
+Requirements:
+
+- Create a settings table.
+- Add a Setting Eloquent model.
+- Add migration.
+- Add SettingController.
+- Add routes under /api/settings.
+
+Endpoints:
+
+GET /api/settings
+GET /api/settings/{key}
+PUT /api/settings/{key}
+
+A setting contains:
+- key
+- value
+- description
+
+Validation:
+- key must be unique.
+
+Tests:
+- Add feature tests covering all endpoints.
+
+Acceptance Criteria:
+- Migration runs successfully.
+- Feature tests pass.
+- API returns JSON responses.
+```
+
+#### Medium: Create task management API
+
+**Title**
+
+```
+Create task management API
+```
+
+**Description**
+
+```markdown
+Create CRUD endpoints for tasks.
+
+Task fields:
+
+- id
+- title
+- description
+- completed
+- created_at
+- updated_at
+
+Endpoints:
+
+GET /api/tasks
+GET /api/tasks/{id}
+POST /api/tasks
+PUT /api/tasks/{id}
+DELETE /api/tasks/{id}
+
+Requirements:
+
+- Migration
+- Model
+- Controller
+- Validation
+- Feature tests
+
+Acceptance Criteria:
+
+- Full CRUD functionality.
+- Tests pass.
+- JSON responses.
+```
+
+#### Hard: Expose failed jobs through the API
+
+**Title**
+
+```
+Expose failed jobs through the API
+```
+
+**Description**
+
+```markdown
+Create API endpoints for inspecting failed jobs.
+
+Endpoints:
+
+GET /api/failed-jobs
+GET /api/failed-jobs/{id}
+
+Requirements:
+
+- Return failed Laravel queue jobs.
+- Support pagination.
+- Return JSON resources.
+- Add feature tests.
+
+Acceptance Criteria:
+
+- API can list failed jobs.
+- Individual jobs can be retrieved.
+- Tests pass.
+```
+
+#### Very hard: Implement API key management
+
+**Title**
+
+```
+Implement API key management
+```
+
+**Description**
+
+```markdown
+Create API key management functionality.
+
+Requirements:
+
+- Migration for api_keys table.
+- ApiKey model.
+- Generate random API keys.
+- Hash stored keys.
+- Endpoints:
+
+POST /api/api-keys
+GET /api/api-keys
+DELETE /api/api-keys/{id}
+
+Tests required.
+
+Acceptance Criteria:
+
+- Plain-text key returned only during creation.
+- Database stores hashed values.
+- Tests pass.
+```
+
+#### Advanced exercise: Laravel Sanctum authentication
+
+For a more realistic feature request, create an issue that requires integrating Laravel Sanctum into an existing application rather than implementing a standalone feature from scratch.
+
+A good AI-ready issue should:
+
+- Clearly state that Laravel Sanctum must be installed and configured.
+- Specify one or more API endpoints that require authentication.
+- Define the expected behaviour for authenticated and unauthenticated requests.
+- Require automated tests covering both successful and failed authentication scenarios.
+- Request any necessary updates to project documentation and configuration examples.
+- Include explicit acceptance criteria and a requirement that the CI pipeline passes.
+
+This exercise is particularly useful because it requires the agent to understand and extend existing framework infrastructure, configure middleware, update tests, and document the resulting authentication workflow.
 
 ## Troubleshooting commands
 
@@ -757,6 +1023,21 @@ must survive container or cluster recreation.
 - Consider running the Python-based setup and Kubernetes helper scripts in a
   container, removing the host Python 3 prerequisite while accounting for the
   additional image, bind mounts, and generated-file ownership.
+- Investigate NPU use in AI Engineering, for example in the planning stage,
+  for duplicate issue detection, for repository understanding, for CI failure
+  classification, as PR review agent, or to keep architectural memory. While
+  coding models use GPU, planning models can use NPU, ie GPU for code
+  generation and NPU for retrieval, embeddings, classification and
+  summarisation.
+- Each OpenHands conversation should use a dedicated workspace. The
+  current implementation uses a single workspace for all conversations, so
+  context is lost when the container is stopped or restarted. A future
+  improvement is to create a new workspace for each issue, clone the repository
+  and possibly persist it in a volume, so the agent can continue working on an
+  issue even after the container is stopped or restarted.
+- Enable multi-stack support for the AI Engineering workflow, so that an
+  OpenHands agent can work on issues of different repositories hosted in the
+  same Gitea instance.
 
 ## Project layout
 
@@ -775,6 +1056,7 @@ must survive container or cluster recreation.
   - `scripts/copy-templates.sh` — render app and/or GitOps templates from `.env`
     into empty initial clones or clean existing clones for a single-target refresh
   - `scripts/render-templates.py` — renderer used by `copy-templates.sh`
+  - `scripts/ai-engineering.sh` — start, stop, and inspect the optional AI Engineering services
 - `stack/` — runtime components and provider-specific configuration
   - `stack/docker-compose.yaml` — shared Docker Compose network configuration
   - `stack/source-control/provider/gitea/` — Gitea
@@ -785,6 +1067,9 @@ must survive container or cluster recreation.
   - `stack/gitops/provider/flux/` — Flux bootstrap and teardown
   - `stack/monitoring/provider/kubernetes/` — observability provider configuration
     and manifests, rendered into GitOps for Flux to apply
+  - `stack/orchestration/provider/n8n/` — n8n workflow orchestrator
+  - `stack/ai-engineering/provider/openhands/` — OpenHands coding agent
+  - `stack/model-host/provider/ollama/` — Ollama model host
 - `templates/` — source files rendered into the application and GitOps
   repositories
   - `templates/app-go/`, `templates/app-laravel/`, and `templates/app-vue/` —

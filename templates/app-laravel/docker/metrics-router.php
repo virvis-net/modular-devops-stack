@@ -1,5 +1,7 @@
 <?php
 
+use App\Support\HttpMetrics;
+
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 
 if ($path !== '/metrics') {
@@ -13,7 +15,7 @@ $basePath = dirname(__DIR__);
 
 require $basePath.'/vendor/autoload.php';
 
-$metrics = new App\Support\HttpMetrics(
+$metrics = new HttpMetrics(
     $basePath.'/storage/framework/cache/http-metrics.sqlite'
 );
 

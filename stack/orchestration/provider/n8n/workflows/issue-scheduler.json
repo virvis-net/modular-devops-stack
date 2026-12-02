@@ -1,0 +1,1191 @@
+{
+  "name": "Issue Scheduler",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -1184,
+        0
+      ],
+      "id": "2582a78d-a205-4b24-9dcd-2ba1aa7a95b5",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "={{\n  `${$env.GITEA_API_URL}/repos/${$env.GITEA_OWNER}/${$env.GITEA_REPOSITORY}/issues?type=issues&state=open&limit=100`\n}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{\n  'token ' + $env.GITEA_ACCESS_TOKEN\n}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -960,
+        0
+      ],
+      "id": "700c69a9-feb4-4ad1-9e7f-33f18f307941",
+      "name": "Get open issues"
+    },
+    {
+      "parameters": {
+        "url": "={{\n  `${$env.GITEA_API_URL}/repos/${$env.GITEA_OWNER}/${$env.GITEA_REPOSITORY}/labels`\n}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{\n  'token ' + $env.GITEA_ACCESS_TOKEN\n}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -736,
+        0
+      ],
+      "id": "5886eb1d-a30d-4141-8e0d-4a10a9b9944e",
+      "name": "Get repo labels"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "a0536d4e-c499-4b42-a149-2832c198e4dd",
+              "leftValue": "={{\n  $('Classify issues').item.json.inQueue\n}}",
+              "rightValue": 0,
+              "operator": {
+                "type": "array",
+                "operation": "lengthGt",
+                "rightType": "number"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        240,
+        176
+      ],
+      "id": "b2e85e71-146c-48bd-a012-81cdd97277d0",
+      "name": "Are any queued?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "a0536d4e-c499-4b42-a149-2832c198e4dd",
+              "leftValue": "={{\n  $('Classify issues').item.json.inProgress\n}}",
+              "rightValue": 0,
+              "operator": {
+                "type": "array",
+                "operation": "lengthGt",
+                "rightType": "number"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -80,
+        0
+      ],
+      "id": "751465e5-f758-43bc-a3c6-272a444bcd4b",
+      "name": "Are any processing?"
+    },
+    {
+      "parameters": {
+        "jsCode": "const issues = $('Get open issues').all();\n\nconst byNumber = (a, b) => a.json.number - b.json.number;\nconst hasLabel = (item, name) =>\n  (item.json.labels || []).some(label => label.name === name);\n\nreturn {\n  inProgress: issues.filter(i => hasLabel(i, 'ai/in-progress')).sort(byNumber),\n  inQueue: issues.filter(i => hasLabel(i, 'ai/ready')).sort(byNumber),\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -288,
+        0
+      ],
+      "id": "badbfc8f-ee5c-4e81-adef-a432406ebf79",
+      "name": "Classify issues"
+    },
+    {
+      "parameters": {
+        "jsCode": "const labels = $input.all().map(item => item.json);\n\nconst aiReady = labels.find(l => l.name === 'ai/ready');\nconst aiInProgress = labels.find(l => l.name === 'ai/in-progress');\nconst aiNeedsHuman = labels.find(l => l.name === 'ai/needs-human');\nconst aiReview = labels.find(l => l.name === 'ai/review');\n\nreturn {\n  aiReadyId: aiReady.id,\n  aiInProgressId: aiInProgress.id,\n  aiNeedsHumanId: aiNeedsHuman.id,\n  aiReviewId: aiReview.id\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -512,
+        0
+      ],
+      "id": "0735ef66-98d9-4640-afa4-dba6717a5853",
+      "name": "Classify labels"
+    },
+    {
+      "parameters": {
+        "url": "={{\n  `${$env.OPENHANDS_API_URL}/agent-profiles`\n}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Session-API-Key",
+              "value": "={{\n  $env.OPENHANDS_ACCESS_TOKEN\n}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2240,
+        512
+      ],
+      "id": "abd1271b-aaab-4dad-aee5-19ce62fc0c0b",
+      "name": "Get agent profiles"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{\n  `${$env.OPENHANDS_API_URL}/conversations`\n}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Session-API-Key",
+              "value": "={{\n  $env.OPENHANDS_ACCESS_TOKEN\n}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"agent_profile_id\": \"{{$('Get agent profiles').first().json.active_agent_profile_id}}\",\n  \"workspace\": {\n    \"working_dir\": \"{{$('Get agent workspaces').first().json.workspaces.find(w => w.id === 'workspace/app')?.path}}\"\n  },\n  \"max_iterations\": 100,\n  \"initial_message\": {\n    \"role\": \"user\",\n    \"content\": [\n      {\n        \"type\": \"text\",\n        \"text\": {{ JSON.stringify($('Render prompt').first().json.prompt) }}\n      }\n    ]\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2688,
+        512
+      ],
+      "id": "765facce-e554-4f83-a07c-5d5c97786719",
+      "name": "Create conversation"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $('Classify issues').first().json.inProgress[0];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        -176
+      ],
+      "id": "c604ac4e-043a-4e5e-a1db-1aa9c451fbd6",
+      "name": "Select processing issue"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $('Classify issues').first().json.inQueue[0];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        464,
+        160
+      ],
+      "id": "4260cde1-a8b8-47ee-902f-7e546ffc4a06",
+      "name": "Select queued issue"
+    },
+    {
+      "parameters": {
+        "url": "={{\n  `${$env.OPENHANDS_API_URL}/conversations/${$json.conversation_id}`\n}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Session-API-Key",
+              "value": "={{\n  $env.OPENHANDS_ACCESS_TOKEN\n}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        688,
+        -176
+      ],
+      "id": "b3f7aab1-fb65-4571-ba40-72be0f81ac63",
+      "name": "Query conversation"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Query conversation').item.json.execution_status }}",
+                    "rightValue": "finished",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "19aecd0b-445d-45b5-bc66-8197a6838b8e"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Success"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "0975b6df-55b6-4d78-bdd8-b635ff83729b",
+                    "leftValue": "={{ $('Query conversation').item.json.execution_status }}",
+                    "rightValue": "^(waiting_for_confirmation|error|stuck)$",
+                    "operator": {
+                      "type": "string",
+                      "operation": "regex"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Error"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        1152,
+        -176
+      ],
+      "id": "b64f247c-474f-4bc0-bc83-49da7cd04e11",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{\n  `${$env.GITEA_API_URL}/repos/${$('Select processing issue').item.json.repository.full_name}/issues/${$('Select processing issue').item.json.id}/labels`\n}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{\n  'token ' + $env.GITEA_ACCESS_TOKEN\n}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"labels\": [{{ $('Classify labels').item.json.aiReviewId }}]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1376,
+        -192
+      ],
+      "id": "2a498d4c-4063-4a1a-a8e8-33b2bbba9263",
+      "name": "Update label Review"
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{\n  `${$env.GITEA_API_URL}/repos/${$('Select queued issue').item.json.repository.full_name}/issues/${$('Select queued issue').item.json.number}/labels`\n}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{\n  'token ' + $env.GITEA_ACCESS_TOKEN\n}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"labels\": [{{ $('Classify labels').item.json.aiInProgressId }}]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1808,
+        160
+      ],
+      "id": "f41da2f2-fa4e-44f5-8165-4ea44ca62f19",
+      "name": "Update label Progress"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "__AI_ENGINEERING_JOBS_ID__",
+          "mode": "list",
+          "cachedResultName": "ai-engineering_jobs",
+          "cachedResultUrl": "/projects/qfR4UtFku3mmKzTe/datatables/5uKZ891jKmaLcvBL"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "issue_id",
+              "keyValue": "={{ $('Select processing issue').item.json.id }}"
+            },
+            {
+              "keyName": "repository",
+              "keyValue": "={{ $('Select processing issue').item.json.repository.full_name }}"
+            }
+          ]
+        },
+        "limit": 1,
+        "orderBy": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        464,
+        -176
+      ],
+      "id": "49d43d85-2e4a-46f3-94e9-410961125c2b",
+      "name": "Get conversation_id"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "__AI_ENGINEERING_JOBS_ID__",
+          "mode": "list",
+          "cachedResultName": "ai-engineering_jobs",
+          "cachedResultUrl": "/projects/qfR4UtFku3mmKzTe/datatables/5uKZ891jKmaLcvBL"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "issue_id": "={{ $('Select queued issue').first().json.id }}",
+            "conversation_id": "={{ $json.id }}",
+            "execution_status": "={{ $json.execution_status }}",
+            "repository": "={{ $('Select queued issue').first().json.repository.full_name }}",
+            "branch_name": "={{ $('Branch name').first().json.branch_name }}",
+            "prompt_version": "={{ $('Render prompt').first().json.prompt_version }}",
+            "attempt": "={{ $('Branch name').first().json.attempt }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "issue_id",
+              "displayName": "issue_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "conversation_id",
+              "displayName": "conversation_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "execution_status",
+              "displayName": "execution_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "repository",
+              "displayName": "repository",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "branch_name",
+              "displayName": "branch_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "prompt_version",
+              "displayName": "prompt_version",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "attempt",
+              "displayName": "attempt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2912,
+        512
+      ],
+      "id": "35b05b16-4735-4136-9697-98a238f10ad8",
+      "name": "Store conversation_id"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{\n  `${$env.GITEA_API_URL}/repos/${$('Select queued issue').item.json.repository.full_name}/issues/${$('Select queued issue').item.json.number}/comments`\n}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{\n  'token ' + $env.GITEA_ACCESS_TOKEN\n}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"body\": \"🚀 AI processing has started. An AI engineer is now working on this issue.\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2032,
+        160
+      ],
+      "id": "02de1f9b-3e3d-4ff9-b7ac-dadf8a557a52",
+      "name": "Leave comment Progress"
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{\n  `${$env.GITEA_API_URL}/repos/${$('Select processing issue').item.json.repository.full_name}/issues/${$('Select processing issue').item.json.id}/labels`\n}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{\n  'token ' + $env.GITEA_ACCESS_TOKEN\n}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"labels\": [{{ $('Classify labels').item.json.aiNeedsHumanId }}]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2048,
+        -160
+      ],
+      "id": "59fcebe0-a08c-460b-9a6d-4f466468e7d2",
+      "name": "Update label NeedsHuman"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{\n  `${$env.GITEA_API_URL}/repos/${$('Select processing issue').item.json.repository.full_name}/issues/${$('Select processing issue').item.json.number}/comments`\n}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{\n  'token ' + $env.GITEA_ACCESS_TOKEN\n}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"body\": {{ JSON.stringify(\"✅ AI processing completed. The generated changes are ready for review.\\n\\n\" + $('Query final response').item.json.response) }}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1824,
+        -192
+      ],
+      "id": "76d250cf-490d-40fd-ba9b-02459aae5d3f",
+      "name": "Leave comment Review"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{\n  `${$env.GITEA_API_URL}/repos/${$('Select processing issue').item.json.repository.full_name}/issues/${$('Select processing issue').item.json.number}/comments`\n}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{\n  'token ' + $env.GITEA_ACCESS_TOKEN\n}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"body\": \"❌ AI processing failed. The task requires manual intervention.\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2272,
+        -160
+      ],
+      "id": "a6701c74-900d-41c5-a0d6-128b6ff78d6c",
+      "name": "Leave comment NeedsHuman"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "__AI_ENGINEERING_JOBS_ID__",
+          "mode": "list",
+          "cachedResultName": "ai-engineering_jobs",
+          "cachedResultUrl": "/projects/qfR4UtFku3mmKzTe/datatables/5uKZ891jKmaLcvBL"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "conversation_id",
+              "keyValue": "={{ $('Get conversation_id').item.json.conversation_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "execution_status": "={{ $json.execution_status }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "issue_id",
+              "displayName": "issue_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "conversation_id",
+              "displayName": "conversation_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "execution_status",
+              "displayName": "execution_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "repository",
+              "displayName": "repository",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        912,
+        -176
+      ],
+      "id": "0aa345c0-09af-48d3-a9fb-916d21807125",
+      "name": "Update execution_status"
+    },
+    {
+      "parameters": {
+        "jsCode": "const issue = $('Select queued issue').first().json;\n\n// \"Always Output Data\" can add an empty item, so keep only real rows\nconst previous = $('Get previous attempts').all()\n  .map(i => i.json)\n  .filter(r => r.attempt !== undefined && r.attempt !== null);\n\nconst attempt = previous.reduce((max, r) => Math.max(max, Number(r.attempt)), 0) + 1;\n\nconst number = Number(issue.number);\nif (!Number.isInteger(number) || number <= 0) {\n  throw new Error(`Invalid issue number: ${issue.number}`);\n}\n\nconst slug = String(issue.title ?? '')\n  .normalize('NFKD')\n  .replace(/[\\u0300-\\u036f]/g, '')\n  .toLowerCase()\n  .replace(/[^a-z0-9]+/g, '-')\n  .replace(/^-+|-+$/g, '');\n\nconst base = slug ? `issue/${number}-${slug}` : `issue/${number}`;\nconst branchName = attempt === 1 ? base : `${base}-attempt-${attempt}`;\n\nreturn [{ json: { ...issue, attempt, branch_name: branchName } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        928,
+        160
+      ],
+      "id": "06bcfcec-2773-4cac-8ed3-bd68d62e28d4",
+      "name": "Branch name"
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "fileSelector": "={{ $json.path }}",
+        "options": {
+          "mimeType": "text/markdown",
+          "dataPropertyName": "prompt_template"
+        }
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        1376,
+        160
+      ],
+      "id": "13d51530-49af-40b2-ba2a-38c31b37b45c",
+      "name": "Prompt template"
+    },
+    {
+      "parameters": {
+        "jsCode": "const issue = $('Branch name').first().json; // number, title, body, branch_name\n\nif ($input.all().length !== 2) {\n  throw new Error('Expected 2 prompt files (generic and stack), got ' + $input.all().length + '. Check PROMPT_STACK and the files in /assets/prompts/stacks');\n}\nconst nl = String.fromCharCode(10);\nconst generic = (await this.helpers.getBinaryDataBuffer(0, 'prompt_template')).toString('utf8');\nconst stack = (await this.helpers.getBinaryDataBuffer(1, 'prompt_template')).toString('utf8');\nconst template = generic.trimEnd() + nl + nl + stack.trim() + nl;\n\nif (!issue.title) throw new Error('Issue has no title');\nif (!issue.branch_name) throw new Error('Issue has no branch_name');\nif (!template.includes('\\n')) {\n  throw new Error('Template has no line breaks: it was probably pasted into a single-line field');\n}\n\n// Wrap in single quotes, escaping any single quote inside the text\nconst shellQuote = (s) => \"'\" + String(s).replace(/'/g, \"'\\\\''\") + \"'\";\n\nconst values = {\n  ISSUE_NUMBER: String(issue.number),\n  ISSUE_TITLE: issue.title,\n  ISSUE_TITLE_SHELL: shellQuote(issue.title),\n  BRANCH_NAME: issue.branch_name,\n  ISSUE_BODY: (issue.body || '(no description)')\n    .replace(/\\r\\n/g, '\\n')\n    .replace(/<\\/issue-body>/gi, ''),\n};\n\n// Single pass, accepting {{NAME}} and [[NAME]]. Text inside the issue is never re-scanned.\nconst unknown = [];\nlet replaced = 0;\nconst prompt = template.replace(\n  /\\{\\{\\s*(\\w+)\\s*\\}\\}|\\[\\[\\s*(\\w+)\\s*\\]\\]/g,\n  (m, a, b) => {\n    const key = a || b;\n    if (!Object.hasOwn(values, key)) {\n      unknown.push(key);\n      return m;\n    }\n    replaced++;\n    return values[key];\n  }\n);\nif (unknown.length) {\n  throw new Error(`Unknown placeholders in template: ${unknown.join(', ')}`);\n}\nif (replaced === 0) {\n  throw new Error('Template contains no placeholders');\n}\n\n// Small version stamp so you can tell which template produced which run\nlet h = 5381;\nfor (const ch of template) h = ((h * 33) ^ ch.codePointAt(0)) >>> 0;\n\nreturn [{ json: { ...issue, prompt, prompt_version: h.toString(16) }, pairedItem: { item: 0 } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1600,
+        160
+      ],
+      "id": "242beb91-e5ac-4d10-860a-a97d17af3d9e",
+      "name": "Render prompt"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "__AI_ENGINEERING_JOBS_ID__",
+          "mode": "list",
+          "cachedResultName": "ai-engineering_jobs",
+          "cachedResultUrl": "/projects/qfR4UtFku3mmKzTe/datatables/5uKZ891jKmaLcvBL"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "issue_id",
+              "keyValue": "={{ $('Select queued issue').item.json.id }}"
+            },
+            {
+              "keyName": "repository",
+              "keyValue": "={{ $('Select queued issue').item.json.repository.full_name }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        704,
+        160
+      ],
+      "id": "ab947a19-0819-47c2-aae1-4fb5b0bdb516",
+      "name": "Get previous attempts",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const stack = ($env.STACK_APP || '').trim();\nif (!/^[a-z0-9-]+$/.test(stack)) {\n  throw new Error('STACK_APP must be a stack name such as go, laravel or vue, got: ' + stack);\n}\nreturn [\n  { json: { path: '/assets/prompts/ai-engineer.md' }, pairedItem: { item: 0 } },\n  { json: { path: '/assets/prompts/stacks/' + stack + '.md' }, pairedItem: { item: 0 } },\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1152,
+        160
+      ],
+      "id": "24221d17-05b0-4e71-9f29-cbfddbad19d6",
+      "name": "Prompt files"
+    },
+    {
+      "parameters": {
+        "url": "={{\n  `${$env.OPENHANDS_API_URL}/workspaces`\n}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Session-API-Key",
+              "value": "={{\n  $env.OPENHANDS_ACCESS_TOKEN\n}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7123519c-ed09-4d20-9796-1c2a1350d084",
+      "name": "Get agent workspaces",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2464,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{\n  `${$env.OPENHANDS_API_URL}/conversations/${$('Get conversation_id').item.json.conversation_id}/agent_final_response`\n}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Session-API-Key",
+              "value": "={{\n  $env.OPENHANDS_ACCESS_TOKEN\n}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d8e9451e-5392-4200-bd2f-bc34bb061f3f",
+      "name": "Query final response",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1600,
+        -192
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get open issues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get open issues": {
+      "main": [
+        [
+          {
+            "node": "Get repo labels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get repo labels": {
+      "main": [
+        [
+          {
+            "node": "Classify labels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Are any queued?": {
+      "main": [
+        [
+          {
+            "node": "Select queued issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Are any processing?": {
+      "main": [
+        [
+          {
+            "node": "Select processing issue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Are any queued?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify issues": {
+      "main": [
+        [
+          {
+            "node": "Are any processing?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify labels": {
+      "main": [
+        [
+          {
+            "node": "Classify issues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get agent profiles": {
+      "main": [
+        [
+          {
+            "node": "Get agent workspaces",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create conversation": {
+      "main": [
+        [
+          {
+            "node": "Store conversation_id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select queued issue": {
+      "main": [
+        [
+          {
+            "node": "Get previous attempts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select processing issue": {
+      "main": [
+        [
+          {
+            "node": "Get conversation_id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query conversation": {
+      "main": [
+        [
+          {
+            "node": "Update execution_status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Update label Review",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update label NeedsHuman",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update label Progress": {
+      "main": [
+        [
+          {
+            "node": "Leave comment Progress",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update label Review": {
+      "main": [
+        [
+          {
+            "node": "Query final response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get conversation_id": {
+      "main": [
+        [
+          {
+            "node": "Query conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leave comment Progress": {
+      "main": [
+        [
+          {
+            "node": "Get agent profiles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update label NeedsHuman": {
+      "main": [
+        [
+          {
+            "node": "Leave comment NeedsHuman",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update execution_status": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Branch name": {
+      "main": [
+        [
+          {
+            "node": "Prompt files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prompt template": {
+      "main": [
+        [
+          {
+            "node": "Render prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Render prompt": {
+      "main": [
+        [
+          {
+            "node": "Update label Progress",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get previous attempts": {
+      "main": [
+        [
+          {
+            "node": "Branch name",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prompt files": {
+      "main": [
+        [
+          {
+            "node": "Prompt template",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get agent workspaces": {
+      "main": [
+        [
+          {
+            "node": "Create conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query final response": {
+      "main": [
+        [
+          {
+            "node": "Leave comment Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [
+    {
+      "id": "5beb3036-0fb0-4736-bdcf-22ac8e30c3ed",
+      "name": "Gitea",
+      "nodeIds": [
+        "700c69a9-feb4-4ad1-9e7f-33f18f307941",
+        "5886eb1d-a30d-4141-8e0d-4a10a9b9944e",
+        "b2e85e71-146c-48bd-a012-81cdd97277d0",
+        "751465e5-f758-43bc-a3c6-272a444bcd4b",
+        "badbfc8f-ee5c-4e81-adef-a432406ebf79",
+        "0735ef66-98d9-4640-afa4-dba6717a5853",
+        "02de1f9b-3e3d-4ff9-b7ac-dadf8a557a52",
+        "c604ac4e-043a-4e5e-a1db-1aa9c451fbd6",
+        "4260cde1-a8b8-47ee-902f-7e546ffc4a06",
+        "49d43d85-2e4a-46f3-94e9-410961125c2b",
+        "b3f7aab1-fb65-4571-ba40-72be0f81ac63",
+        "b64f247c-474f-4bc0-bc83-49da7cd04e11",
+        "2a498d4c-4063-4a1a-a8e8-33b2bbba9263",
+        "f41da2f2-fa4e-44f5-8165-4ea44ca62f19",
+        "59fcebe0-a08c-460b-9a6d-4f466468e7d2",
+        "76d250cf-490d-40fd-ba9b-02459aae5d3f",
+        "a6701c74-900d-41c5-a0d6-128b6ff78d6c",
+        "0aa345c0-09af-48d3-a9fb-916d21807125",
+        "06bcfcec-2773-4cac-8ed3-bd68d62e28d4",
+        "13d51530-49af-40b2-ba2a-38c31b37b45c",
+        "242beb91-e5ac-4d10-860a-a97d17af3d9e",
+        "ab947a19-0819-47c2-aae1-4fb5b0bdb516",
+        "24221d17-05b0-4e71-9f29-cbfddbad19d6",
+        "d8e9451e-5392-4200-bd2f-bc34bb061f3f"
+      ]
+    }
+  ]
+}

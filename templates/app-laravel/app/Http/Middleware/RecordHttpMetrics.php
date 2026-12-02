@@ -5,15 +5,13 @@ namespace App\Http\Middleware;
 use App\Support\HttpMetrics;
 use Closure;
 use Illuminate\Http\Request;
-use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
 class RecordHttpMetrics
 {
-    public function __construct(private HttpMetrics $metrics)
-    {
-    }
+    public function __construct(private HttpMetrics $metrics) {}
 
     public function handle(Request $request, Closure $next): Response
     {

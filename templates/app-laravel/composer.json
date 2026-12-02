@@ -13,6 +13,8 @@
         "predis/predis": "^2.2"
     },
     "require-dev": {
+        "laravel/pint": "^1.0",
+        "mockery/mockery": "^1.6",
         "nunomaduro/collision": "^8.6",
         "phpunit/phpunit": "^12.0"
     },
@@ -31,7 +33,9 @@
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
             "@php artisan package:discover --ansi"
         ],
-        "test": "@php artisan test"
+        "test": "@php artisan test",
+        "format": "@php vendor/bin/pint",
+        "lint": "@php vendor/bin/pint --test"
     },
     "config": {
         "optimize-autoloader": true,

@@ -5,6 +5,21 @@ Modular DevOps Stack. It uses the `app` image name, container port, health
 checks, CI image publishing, and Flux staging/production flow. Select it when
 rendering the repositories with `./scripts/copy-templates.sh laravel`.
 
+## Architecture
+
+Each API request follows a consistent flow through five layers:
+
+```text
+Route  →  Controller  →  FormRequest  →  Service  →  Resource
+```
+
+Routes in `routes/api.php` delegate to Controllers. Controllers thin-wrap HTTP
+concerns and delegate to a FormRequest for validation and a Service for
+endpoint logic. Services handle business operations and return plain data.
+Resources format that data into JSON responses. Application errors return a
+consistent `{"message": "..."}` JSON structure. This minimal reference
+architecture is easy to extend when adding endpoints.
+
 The starter includes a JSON endpoint at `/api/hello`, liveness at `/healthz`,
 readiness at `/readyz`, and Prometheus metrics at `/metrics` on the internal
 metrics port `9090`. HTTP requests are served by FrankenPHP and Caddy; the
@@ -332,6 +347,14 @@ committed, `composer install` uses those locked versions.
 For local development, copy `.env.example` to `.env`, install dependencies
 with Composer, and run `php artisan key:generate` before using encrypted
 cookies, sessions, or other application encryption.
+
+### Code style with Laravel Pint
+
+This project uses Laravel Pint to enforce consistent PHP coding standards.
+Run the following commands locally to check and fix code style:
+
+- `composer lint` — validates code style without modifying files. Exits with a non-zero status when violations are detected.
+- `composer format` — automatically fixes code style issues.
 
 The image uses FrankenPHP and Caddy for HTTP serving. The separate metrics
 listener remains a lightweight PHP listener on an internal, unrouted port.
