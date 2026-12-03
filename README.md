@@ -2,16 +2,16 @@
 
 A local-first lab for learning, experimenting with, and composing a complete
 DevOps system. It combines source control, CI, container delivery, runtime
-platforms, GitOps, ingress, observability, and AI-assisted engineering.
+platforms, GitOps, ingress, observability, and AI engineering.
 
 ## Overview
 
-Modular DevOps Stack is a local-first **skeleton for simulating a complete
-DevOps system**. It provides a working example of how source control, CI,
-container images, Kubernetes, GitOps delivery, ingress, and observability fit
-together. Use it as a learning lab or as a starting point, for replacing or
-extending components. It is not meant as a production-ready,
-provider-independent platform.
+Modular DevOps Stack is a local-first **skeleton for a complete DevOps
+system**. It provides a working example of how source control, CI, container
+images, Kubernetes, GitOps delivery, ingress, observability, and AI engineering
+fit together. Use it as a learning lab or as a starting point for replacing or
+extending components. It is not meant as a turnkey, provider-independent
+production platform.
 
 The current example is built from Gitea, Woodpecker CI, a local Docker
 registry, k3d, Flux, ingress-nginx, and a Kubernetes observability stack. The
@@ -25,14 +25,32 @@ delivery flow, described in terms of component responsibilities, is:
 4. To promote a validated image, update production's desired configuration to
    use the same digest. The reconciler then applies that image to production.
 
+The observability layer combines telemetry from metrics, logs, and distributed
+traces into a unified view. Grafana integrates Prometheus, Loki, and Tempo,
+allowing developers to follow requests from ingress through application
+services, correlate traces with logs and metrics, and investigate application
+behaviour across multiple services, and even across several stacks when running
+a multi-stack setup, such as tracing a request from a frontend application to a
+backend API and back again.
+
 An optional AI Engineering layer adds n8n issue orchestration, OpenHands coding
 sessions, and Ollama models. Gitea issues with AI labels are queued and
 processed automatically: the coding agent prepares a branch, implements and
-tests the change, checks CI, and opens a pull request for human review.
-Containerized Ollama or a native host Ollama instance can provide the model.
+tests the change, checks CI, and opens a pull request for human review and
+approval. Containerised Ollama or a native host Ollama instance can provide the
+model.
 
 The stack is intentionally small and local. The components and example app
 form an end-to-end path that can be inspected, tested, and adapted.
+
+### Key capabilities
+
+- Source control with Gitea
+- CI/CD with Woodpecker
+- GitOps delivery with Flux
+- Local Kubernetes via k3d
+- Observability with Grafana, Prometheus, Loki and Tempo
+- AI Engineering with n8n, OpenHands and Ollama
 
 ## Prerequisites
 
@@ -568,7 +586,7 @@ Before starting, generate or retrieve these values:
 - a Woodpecker API token for CI status checks by the coding agent; and
 - an n8n API key for the n8n bootstrap.
 
-Add the values to `.env` as `GITEA_API_TOKEN`, `OPENHANDS_API_KEY`, `OPENHANDS_WOODPECKER_TOKEN`, and `N8N_API_KEY`. `N8N_GITEA_TOKEN` and `N8N_OPENHANDS_TOKEN` can use the Gitea and OpenHands values respectively. Use dedicated, least-privileged accounts and tokens where possible. The containerized Ollama provider is selected by `OLLAMA_PROVIDER=container`; native Ollama remains available with `OLLAMA_PROVIDER=native`.
+Add the values to `.env` as `GITEA_API_TOKEN`, `OPENHANDS_API_KEY`, `OPENHANDS_WOODPECKER_TOKEN`, and `N8N_API_KEY`. `N8N_GITEA_TOKEN` and `N8N_OPENHANDS_TOKEN` can use the Gitea and OpenHands values respectively. Use dedicated, least-privileged accounts and tokens where possible. The containerised Ollama provider is selected by `OLLAMA_PROVIDER=container`; native Ollama remains available with `OLLAMA_PROVIDER=native`.
 
 Build and start the AI Engineering services:
 
@@ -594,7 +612,7 @@ The bootstrapped resources and extension points are documented with their provid
 
 - [n8n orchestration](stack/orchestration/provider/n8n/README.md): workflows, labels, data-table schema, issue prompt, scheduling, and customization;
 - [OpenHands coding agent](stack/ai-engineering/provider/openhands/README.md): provider connections, profiles, workspace settings, agent tools, and prompt-independent helper scripts;
-- [Ollama model host](stack/model-host/provider/ollama/README.md): containerized and native model hosting;
+- [Ollama model host](stack/model-host/provider/ollama/README.md): containerised and native model hosting;
 - [Gitea source control](stack/source-control/provider/gitea/README.md): repository, account, token, and webhook integration;
 - [Woodpecker CI](stack/ci/provider/woodpecker/README.md): pipeline execution and the CI status helpers used by the agent.
 
@@ -1023,12 +1041,9 @@ must survive container or cluster recreation.
 - Consider running the Python-based setup and Kubernetes helper scripts in a
   container, removing the host Python 3 prerequisite while accounting for the
   additional image, bind mounts, and generated-file ownership.
-- Investigate NPU use in AI Engineering, for example in the planning stage,
-  for duplicate issue detection, for repository understanding, for CI failure
-  classification, as PR review agent, or to keep architectural memory. While
-  coding models use GPU, planning models can use NPU, ie GPU for code
-  generation and NPU for retrieval, embeddings, classification and
-  summarisation.
+- Investigate whether local NPUs could accelerate planning, retrieval,
+  embeddings, classification, and repository analysis workloads while
+  GPUs remain focused on code-generation tasks.
 - Each OpenHands conversation should use a dedicated workspace. The
   current implementation uses a single workspace for all conversations, so
   context is lost when the container is stopped or restarted. A future
