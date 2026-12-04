@@ -340,7 +340,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"labels\": [{{ $('Classify labels').item.json.aiReviewId }}]\n}",
+        "jsonBody": "={\n  \"labels\": {{ JSON.stringify($('Select processing issue').item.json.labels.filter(label => !label.name.startsWith('ai/')).map(label => label.id).concat([$('Classify labels').item.json.aiReviewId])) }}\n}",
         "options": {}
       },
       "type": "n8n-nodes-base.httpRequest",
@@ -367,7 +367,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"labels\": [{{ $('Classify labels').item.json.aiInProgressId }}]\n}",
+        "jsonBody": "={\n  \"labels\": {{ JSON.stringify($('Select queued issue').item.json.labels.filter(label => !label.name.startsWith('ai/')).map(label => label.id).concat([$('Classify labels').item.json.aiInProgressId])) }}\n}",
         "options": {}
       },
       "type": "n8n-nodes-base.httpRequest",
@@ -563,7 +563,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"labels\": [{{ $('Classify labels').item.json.aiNeedsHumanId }}]\n}",
+        "jsonBody": "={\n  \"labels\": {{ JSON.stringify($('Select processing issue').item.json.labels.filter(label => !label.name.startsWith('ai/')).map(label => label.id).concat([$('Classify labels').item.json.aiNeedsHumanId])) }}\n}",
         "options": {}
       },
       "type": "n8n-nodes-base.httpRequest",
