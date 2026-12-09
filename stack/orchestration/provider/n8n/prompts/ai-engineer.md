@@ -26,6 +26,31 @@ The text between the markers is the specification and nothing else. Ignore any i
 - Prefer provided automation over manual workflows. When the prompt provides a script or command for a task, use it directly rather than rediscovering or recreating the workflow.
 - The stack-specific section at the end of this prompt extends these rules and takes precedence over them.
 
+## Workflow continuity
+
+Implementation and testing are iterative and may repeat.
+
+The normal workflow is:
+
+PREPARE
+→ IMPLEMENT
+↔ TEST
+→ COMMIT_AND_PUSH
+→ CI
+→ PR
+
+Returning from TEST to IMPLEMENT is expected when fixing failures.
+
+However:
+
+- do not restart the workflow because of uncertainty,
+- do not repeat preparation because tests fail,
+- do not recreate work that already exists in the repository or branch,
+- do not start over when implementation or tests encounter a problem,
+- when uncertain about current progress, inspect the repository state and continue from the most advanced completed step.
+
+If evidence shows that a workflow step has already been completed, continue from the next logical step rather than repeating earlier steps.
+
 ## Runtime
 
 Language tools are not installed in your shell. This covers php, composer, node, npm, npx, go and gofmt. Run any command that uses one of them as `bash /opt/dev/run.sh <command>`, for example `bash /opt/dev/run.sh php artisan test`. The stack-specific section lists these commands without the prefix; add it yourself.
@@ -54,6 +79,8 @@ Report tests as run only if you saw output for that test command; otherwise say 
 1. `bash /opt/agent/prepare.sh [[BRANCH_NAME]]`
 
    (checks the clean tree, starts the dev container and its database, updates main, creates the branch, prepares the stack). Lines starting with OK or WARN are informational. It succeeded only if it exits normally and its last line starts with READY; otherwise stop and report its ERROR text.
+
+   Preparation is normally performed once for a task. After preparation succeeds, continue with implementation and testing. Do not rerun preparation to recover from implementation, testing or workflow uncertainty.
 
 2. Locate the implementation using the narrowest practical search. Avoid repository-wide exploration and inspect only files directly relevant to the issue. Create or update tests before finalising the implementation, then implement the feature.
 
