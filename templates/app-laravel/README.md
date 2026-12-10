@@ -7,18 +7,13 @@ rendering the repositories with `./scripts/copy-templates.sh laravel`.
 
 ## Architecture
 
-Each API request follows a consistent flow through five layers:
+This repository follows standard Laravel conventions wherever practical.
 
-```text
-Route  →  Controller  →  FormRequest  →  Service  →  Resource
-```
+Detailed architectural guidance, layer responsibilities, conventions, and
+implementation patterns are documented in the
+[API architectural blueprint](docs/architecture/api-blueprint.md).
 
-Routes in `routes/api.php` delegate to Controllers. Controllers thin-wrap HTTP
-concerns and delegate to a FormRequest for validation and a Service for
-endpoint logic. Services handle business operations and return plain data.
-Resources format that data into JSON responses. Application errors return a
-consistent `{"message": "..."}` JSON structure. This minimal reference
-architecture is easy to extend when adding endpoints.
+## Metrics, tracing, and logging
 
 The starter includes a JSON endpoint at `/api/hello`, liveness at `/healthz`,
 readiness at `/readyz`, and Prometheus metrics at `/metrics` on the internal
@@ -85,6 +80,8 @@ In the two-stack Vue/Laravel exercise, this API stack forwards its traces and
 OTLP logs to the frontend stack's central Collector. Open the combined trace
 and use its trace-to-logs link to find the `/api/hello` Monolog record in the
 frontend stack's Grafana.
+
+## Database and cache
 
 The application has Laravel's database and cache integrations configured for
 MariaDB 13.0 and Redis 8.10, which are deployed with the Laravel GitOps
@@ -220,6 +217,8 @@ clients. In HeidiSQL, connect to host `127.0.0.1`, port `3307`, user `app`,
 password `app`, and database `app`. These credentials are for local
 development only.
 
+## Worker and scheduler
+
 The Laravel GitOps component also deploys one Redis-backed queue worker per
 environment. It runs `php artisan queue:work` as its container's main process;
 Kubernetes restarts it and controls its replica count, so Supervisor is not
@@ -267,6 +266,8 @@ the next tick, Kubernetes skips that tick. Keep scheduled work short or
 dispatch long-running work to the queue. For tasks that need cross-run
 exclusion, use Laravel's `withoutOverlapping()` or `onOneServer()` scheduling
 locks; the configured Redis cache provides the shared lock store.
+
+## Release management
 
 Each Laravel environment has separate Flux reconciliations for its database
 dependencies, migrations, and workloads. The staging CI job updates the image
