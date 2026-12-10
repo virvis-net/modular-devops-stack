@@ -1,4 +1,4 @@
-FROM dunglas/frankenphp:1-php8.5-bookworm AS app
+FROM dunglas/frankenphp:1-php8.6-trixie AS app
 
 RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
     && install-php-extensions mbstring opcache pcntl pdo_mysql pdo_sqlite zip opentelemetry
@@ -30,7 +30,7 @@ RUN groupadd -g ${GID} devuser \
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends git openssh-client \
+    && apt-get install -y --no-install-recommends git openssh-client unzip \
     && rm -rf /var/lib/apt/lists/*
 ENV APP_ENV=local \
     APP_DEBUG=true

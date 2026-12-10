@@ -1,6 +1,6 @@
 # Laravel API Template
 
-This Laravel 13 / PHP 8.5 backend template is an application option for the
+This Laravel 13 / PHP 8.6 backend template is an application option for the
 Modular DevOps Stack. It uses the `app` image name, container port, health
 checks, CI image publishing, and Flux staging/production flow. Select it when
 rendering the repositories with `./scripts/copy-templates.sh laravel`.
