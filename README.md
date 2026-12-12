@@ -685,11 +685,19 @@ The AI Engineering workflow can be tested by creating issues in the app reposito
 
 The examples below provide a progression from simple tasks to more challenging implementation work. Create a new Gitea issue, copy the title and description, and add the `ai/ready` label.
 
+All API-related exercises should follow the repository conventions documented in:
+
+```text
+docs/architecture/api-blueprint.md
+```
+
+When implementing new resources, prefer existing repository patterns and Laravel conventions over inventing new architectural approaches.
+
 #### Very easy: Build information endpoint
 
 **Title**
 
-```
+```text
 Add build information endpoint
 ```
 
@@ -724,7 +732,7 @@ Requirements:
 
 **Title**
 
-```
+```text
 Add application settings API
 ```
 
@@ -735,6 +743,7 @@ Implement a simple application settings API.
 
 Requirements:
 
+- Follow the repository API guidance documented in `docs/architecture/api-blueprint.md`.
 - Create a settings table.
 - Add a Setting Eloquent model.
 - Add migration.
@@ -748,17 +757,21 @@ GET /api/settings/{key}
 PUT /api/settings/{key}
 
 A setting contains:
+
 - key
 - value
 - description
 
 Validation:
+
 - key must be unique.
 
 Tests:
+
 - Add feature tests covering all endpoints.
 
 Acceptance Criteria:
+
 - Migration runs successfully.
 - Feature tests pass.
 - API returns JSON responses.
@@ -768,7 +781,7 @@ Acceptance Criteria:
 
 **Title**
 
-```
+```text
 Create task management API
 ```
 
@@ -796,6 +809,7 @@ DELETE /api/tasks/{id}
 
 Requirements:
 
+- Follow the repository API guidance documented in `docs/architecture/api-blueprint.md`.
 - Migration
 - Model
 - Controller
@@ -813,7 +827,7 @@ Acceptance Criteria:
 
 **Title**
 
-```
+```text
 Expose failed jobs through the API
 ```
 
@@ -829,6 +843,7 @@ GET /api/failed-jobs/{id}
 
 Requirements:
 
+- Follow the repository API guidance documented in `docs/architecture/api-blueprint.md`.
 - Return failed Laravel queue jobs.
 - Support pagination.
 - Return JSON resources.
@@ -845,7 +860,7 @@ Acceptance Criteria:
 
 **Title**
 
-```
+```text
 Implement API key management
 ```
 
@@ -856,11 +871,13 @@ Create API key management functionality.
 
 Requirements:
 
+- Follow the repository API guidance documented in `docs/architecture/api-blueprint.md`.
 - Migration for api_keys table.
 - ApiKey model.
 - Generate random API keys.
 - Hash stored keys.
-- Endpoints:
+
+Endpoints:
 
 POST /api/api-keys
 GET /api/api-keys
@@ -881,6 +898,7 @@ For a more realistic feature request, create an issue that requires integrating 
 
 A good AI-ready issue should:
 
+- Follow the repository API guidance documented in `docs/architecture/api-blueprint.md`.
 - Clearly state that Laravel Sanctum must be installed and configured.
 - Specify one or more API endpoints that require authentication.
 - Define the expected behaviour for authenticated and unauthenticated requests.
