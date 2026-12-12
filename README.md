@@ -683,7 +683,7 @@ it.
 
 The AI Engineering workflow can be tested by creating issues in the app repository and assigning the `ai/ready` label. The scheduler will automatically pick up the oldest queued issue, start an OpenHands session, and attempt to implement the requested change. Successful runs create a branch and open a pull request for human review.
 
-The examples below provide a progression from simple tasks to more challenging implementation work. Create a new Gitea issue, copy the title and description, and add the `ai/ready` label.
+The examples below are intended for backend/API templates. They provide a progression from simple tasks to more challenging implementation work. Create a new Gitea issue, copy the title and description, and add the `ai/ready` label.
 
 All API-related exercises should follow the repository conventions documented in:
 
@@ -743,7 +743,7 @@ Implement a simple application settings API.
 
 Requirements:
 
-- Follow the repository API guidance documented in `docs/architecture/api-blueprint.md`.
+- Follow repository conventions documented under `docs/architecture/`.
 - Create a settings table.
 - Add a Setting Eloquent model.
 - Add migration.
@@ -809,7 +809,7 @@ DELETE /api/tasks/{id}
 
 Requirements:
 
-- Follow the repository API guidance documented in `docs/architecture/api-blueprint.md`.
+- Follow repository conventions documented under `docs/architecture/`.
 - Migration
 - Model
 - Controller
@@ -843,7 +843,7 @@ GET /api/failed-jobs/{id}
 
 Requirements:
 
-- Follow the repository API guidance documented in `docs/architecture/api-blueprint.md`.
+- Follow repository conventions documented under `docs/architecture/`.
 - Return failed Laravel queue jobs.
 - Support pagination.
 - Return JSON resources.
@@ -871,7 +871,7 @@ Create API key management functionality.
 
 Requirements:
 
-- Follow the repository API guidance documented in `docs/architecture/api-blueprint.md`.
+- Follow repository conventions documented under `docs/architecture/`.
 - Migration for api_keys table.
 - ApiKey model.
 - Generate random API keys.
@@ -898,7 +898,7 @@ For a more realistic feature request, create an issue that requires integrating 
 
 A good AI-ready issue should:
 
-- Follow the repository API guidance documented in `docs/architecture/api-blueprint.md`.
+- Follow repository conventions documented under `docs/architecture/`.
 - Clearly state that Laravel Sanctum must be installed and configured.
 - Specify one or more API endpoints that require authentication.
 - Define the expected behaviour for authenticated and unauthenticated requests.
