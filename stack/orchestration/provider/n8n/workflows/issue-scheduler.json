@@ -23,7 +23,7 @@
     },
     {
       "parameters": {
-        "url": "={{\n  `${$env.GITEA_API_URL}/repos/${$env.GITEA_OWNER}/${$env.GITEA_REPOSITORY}/issues?type=issues&state=open&limit=100`\n}}",
+        "url": "={{\n  `${$env.GITEA_API_URL}/repos/issues/search?type=issues&state=open&limit=100`\n}}",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -46,7 +46,20 @@
     },
     {
       "parameters": {
-        "url": "={{\n  `${$env.GITEA_API_URL}/repos/${$env.GITEA_OWNER}/${$env.GITEA_REPOSITORY}/labels`\n}}",
+        "jsCode": "const issues = $('Get open issues').all();\nconst repositories = [...new Set(issues.map(item => item.json.repository?.full_name).filter(Boolean))].sort();\nreturn repositories.map(full_name => ({ json: { full_name } }));"
+      },
+      "id": "e504d7d0-b3e5-4e16-a1b1-10c58ea66de9",
+      "name": "Get label repositories",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -736,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{\n  `${$env.GITEA_API_URL}/repos/${$('Get label repositories').item.json.full_name}/labels`\n}}",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -63,7 +76,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        -736,
+        -512,
         0
       ]
     },
@@ -144,20 +157,20 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -288,
+        -64,
         0
       ]
     },
     {
       "parameters": {
-        "jsCode": "const labels = $input.all().map(item => item.json);\n\nconst aiReady = labels.find(l => l.name === 'ai/ready');\nconst aiInProgress = labels.find(l => l.name === 'ai/in-progress');\nconst aiNeedsHuman = labels.find(l => l.name === 'ai/needs-human');\nconst aiReview = labels.find(l => l.name === 'ai/review');\n\nreturn {\n  aiReadyId: aiReady.id,\n  aiInProgressId: aiInProgress.id,\n  aiNeedsHumanId: aiNeedsHuman.id,\n  aiReviewId: aiReview.id\n};"
+        "jsCode": "const repositories = $('Get label repositories').all();\nconst labelsByRepo = {};\n\nfor (const item of $input.all()) {\n  const paired = Array.isArray(item.pairedItem) ? item.pairedItem[0] : item.pairedItem;\n  const repository = repositories[paired?.item]?.json.full_name;\n  if (!repository) throw new Error('Could not match labels to their repository');\n  labelsByRepo[repository] ??= {};\n  const label = item.json;\n  if (label.name.startsWith('ai/')) labelsByRepo[repository][label.name] = label.id;\n}\n\nfor (const [repository, labels] of Object.entries(labelsByRepo)) {\n  for (const name of ['ai/ready', 'ai/in-progress', 'ai/needs-human', 'ai/review']) {\n    if (labels[name] === undefined) throw new Error(`Missing ${name} label in ${repository}`);\n  }\n}\n\nreturn { labelsByRepo };"
       },
       "id": "0735ef66-98d9-4640-afa4-dba6717a5853",
       "name": "Classify labels",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -512,
+        -288,
         0
       ]
     },
@@ -327,7 +340,7 @@
     },
     {
       "parameters": {
-        "method": "PUT",
+        "method": "POST",
         "url": "={{\n  `${$env.GITEA_API_URL}/repos/${$('Select processing issue').item.json.repository.full_name}/issues/${$('Select processing issue').item.json.id}/labels`\n}}",
         "sendHeaders": true,
         "headerParameters": {
@@ -340,7 +353,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"labels\": {{ JSON.stringify($('Select processing issue').item.json.labels.filter(label => !label.name.startsWith('ai/')).map(label => label.id).concat([$('Classify labels').item.json.aiReviewId])) }}\n}",
+        "jsonBody": "={\n  \"labels\": [{{ $('Classify labels').first().json.labelsByRepo[$('Select processing issue').item.json.repository.full_name]['ai/review'] }}]\n}",
         "options": {}
       },
       "id": "2a498d4c-4063-4a1a-a8e8-33b2bbba9263",
@@ -354,7 +367,7 @@
     },
     {
       "parameters": {
-        "method": "PUT",
+        "method": "POST",
         "url": "={{\n  `${$env.GITEA_API_URL}/repos/${$('Select queued issue').item.json.repository.full_name}/issues/${$('Select queued issue').item.json.number}/labels`\n}}",
         "sendHeaders": true,
         "headerParameters": {
@@ -367,7 +380,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"labels\": {{ JSON.stringify($('Select queued issue').item.json.labels.filter(label => !label.name.startsWith('ai/')).map(label => label.id).concat([$('Classify labels').item.json.aiInProgressId])) }}\n}",
+        "jsonBody": "={\n  \"labels\": [{{ $('Classify labels').first().json.labelsByRepo[$('Select queued issue').item.json.repository.full_name]['ai/in-progress'] }}]\n}",
         "options": {}
       },
       "id": "f41da2f2-fa4e-44f5-8165-4ea44ca62f19",
@@ -551,7 +564,7 @@
     },
     {
       "parameters": {
-        "method": "PUT",
+        "method": "POST",
         "url": "={{\n  `${$env.GITEA_API_URL}/repos/${$('Select processing issue').item.json.repository.full_name}/issues/${$('Select processing issue').item.json.id}/labels`\n}}",
         "sendHeaders": true,
         "headerParameters": {
@@ -564,7 +577,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"labels\": {{ JSON.stringify($('Select processing issue').item.json.labels.filter(label => !label.name.startsWith('ai/')).map(label => label.id).concat([$('Classify labels').item.json.aiNeedsHumanId])) }}\n}",
+        "jsonBody": "={\n  \"labels\": [{{ $('Classify labels').first().json.labelsByRepo[$('Select processing issue').item.json.repository.full_name]['ai/needs-human'] }}]\n}",
         "options": {}
       },
       "id": "59fcebe0-a08c-460b-9a6d-4f466468e7d2",
@@ -869,6 +882,17 @@
       "main": [
         [
           {
+            "node": "Get label repositories",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get label repositories": {
+      "main": [
+        [
+          {
             "node": "Get repo labels",
             "type": "main",
             "index": 0
@@ -1165,6 +1189,7 @@
       "name": "Gitea",
       "nodeIds": [
         "700c69a9-feb4-4ad1-9e7f-33f18f307941",
+        "e504d7d0-b3e5-4e16-a1b1-10c58ea66de9",
         "5886eb1d-a30d-4141-8e0d-4a10a9b9944e",
         "b2e85e71-146c-48bd-a012-81cdd97277d0",
         "751465e5-f758-43bc-a3c6-272a444bcd4b",

@@ -22,13 +22,6 @@ import requests
 
 GITEA_URL = os.getenv("GITEA_URL", "http://scm:3000").rstrip("/")
 GITEA_API_TOKEN = os.environ["GITEA_API_TOKEN"]
-GITEA_OWNER = os.environ["GITEA_OWNER"]  # the organisation (or user)
-
-# "org": labels shared by every repository of the organisation
-# "repo": labels of one repository (then GITEA_REPOSITORY is required)
-LABEL_SCOPE = os.getenv("GITEA_LABEL_SCOPE", "repo")
-GITEA_REPOSITORY = os.getenv("GITEA_REPOSITORY", "")
-
 LABEL_DIR = "/assets/labels"
 
 # Used only when a label is created and its file entry has no colour
@@ -58,16 +51,8 @@ def api(method, path, payload=None, params=None):
     return response.json() if response.text else None
 
 
-def labels_path():
-    if LABEL_SCOPE == "org":
-        return f"/api/v1/orgs/{GITEA_OWNER}/labels"
-
-    if LABEL_SCOPE == "repo" and GITEA_REPOSITORY:
-        return f"/api/v1/repos/{GITEA_OWNER}/{GITEA_REPOSITORY}/labels"
-
-    raise RuntimeError(
-        "GITEA_LABEL_SCOPE must be 'org', or 'repo' together with GITEA_REPOSITORY"
-    )
+def labels_path(repository):
+    return f"/api/v1/repos/{repository['full_name']}/labels"
 
 
 def get_all(path):
@@ -82,6 +67,30 @@ def get_all(path):
             return items
 
         items.extend(batch)
+        page += 1
+
+
+def get_app_repositories():
+    """Return every visible repository named app across Gitea users/orgs."""
+    repositories = []
+    page = 1
+
+    while True:
+        result = api(
+            "GET",
+            "/api/v1/repos/search",
+            params={"q": "app", "page": page, "limit": 50},
+        )
+        batch = result.get("data", []) if isinstance(result, dict) else result
+        if not batch:
+            return repositories
+        repositories.extend(
+            repository
+            for repository in batch
+            if repository.get("name") == "app"
+        )
+        if len(batch) < 50:
+            return repositories
         page += 1
 
 
@@ -174,7 +183,7 @@ def wait_for_gitea():
     raise RuntimeError("Timed out waiting for Gitea API")
 
 
-def ensure_label(desired, existing):
+def ensure_label(desired, existing, repository):
     name = desired["name"]
     color = normalize_color(desired["color"]) if desired.get("color") else None
     description = desired.get("description", "")
@@ -185,7 +194,7 @@ def ensure_label(desired, existing):
     if current is None:
         api(
             "POST",
-            labels_path(),
+            labels_path(repository),
             {
                 "name": name,
                 "color": f"#{color or DEFAULT_COLOR}",
@@ -213,14 +222,16 @@ def ensure_label(desired, existing):
         changes["is_archived"] = False
 
     if changes:
-        api("PATCH", f"{labels_path()}/{current['id']}", changes)
+        api("PATCH", f"{labels_path(repository)}/{current['id']}", changes)
         print(f"Updated label: {name} ({', '.join(sorted(changes))})")
     else:
         print(f"Label exists: {name}")
 
 
-def verify(desired_labels):
-    current = {label["name"]: label for label in get_all(labels_path())}
+def verify(desired_labels, repository):
+    current = {
+        label["name"]: label for label in get_all(labels_path(repository))
+    }
     problems = []
 
     for desired in desired_labels:
@@ -243,11 +254,7 @@ def verify(desired_labels):
     if problems:
         raise RuntimeError("Verification failed:\n  " + "\n  ".join(problems))
 
-    print("Resolved Labels:")
-    for desired in desired_labels:
-        print(f"  {desired['name']} -> {current[desired['name']]['id']}")
-
-    print("All checks passed")
+    print(f"All checks passed for {repository['full_name']}")
 
 
 def main():
@@ -255,14 +262,21 @@ def main():
 
     desired_labels = load_labels()
 
-    print(f"\n=== Deploying Labels ({LABEL_SCOPE}: {GITEA_OWNER}) ===")
-    existing = {label["name"]: label for label in get_all(labels_path())}
+    repositories = get_app_repositories()
+    if not repositories:
+        print("No app repositories found in Gitea; no labels to deploy")
+        return
 
-    for desired in desired_labels:
-        ensure_label(desired, existing)
+    print(f"\n=== Deploying Labels to {len(repositories)} app repositories ===")
+    for repository in repositories:
+        path = labels_path(repository)
+        existing = {label["name"]: label for label in get_all(path)}
 
-    print("\n=== Verifying ===")
-    verify(desired_labels)
+        print(f"\n--- {repository['full_name']} ---")
+        for desired in desired_labels:
+            ensure_label(desired, existing, repository)
+
+        verify(desired_labels, repository)
 
     print("\nBootstrap complete")
 

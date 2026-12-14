@@ -34,8 +34,9 @@ the corresponding state instead of accumulating states.
 
 `bootstrap/run.sh` runs both bootstrap programs after n8n starts:
 
-- `deploy_gitea.py` creates or updates the repository labels and never deletes
-  unrelated labels.
+- `deploy_gitea.py` finds every visible Gitea repository named `app`, creates
+  or updates the AI labels in each repository, and never deletes unrelated
+  labels.
 - `deploy_n8n.py` waits for the n8n API, creates missing data tables, deploys
   workflows by name, remaps workflow data-table references to current table
   IDs, and activates workflows when `N8N_ACTIVATE_WORKFLOWS=true`.
@@ -48,8 +49,9 @@ Set these values in `.env` before startup:
 - `N8N_OPENHANDS_TOKEN`: OpenHands session API key used to inspect profiles,
   workspaces, conversations, and to start coding conversations.
 
-The Compose service receives `GITEA_OWNER`, `GITEA_REPOSITORY`,
-`GITEA_REPOSITORY_PATH`, `STACK_APP`, and Ollama/OpenHands connection settings
+The scheduler derives repository names from open issues and fetches each
+repository's label IDs at runtime. The Compose service receives
+`STACK_APP`, and Ollama/OpenHands connection settings
 as environment variables.
 
 ## Prompts and agent behavior
