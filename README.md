@@ -82,11 +82,11 @@ marked **Optional** and are not needed for basic functionality.
 cp .env.example .env
 ```
 
-In `.env`, set `GITEA_ADMIN_USER` to the username you intend to create in
-Gitea. The default `GITEA_ORG` follows this value, so no other account setting
-needs to change when the repositories belong to that user. Keep the default
-ports if they are available; change only a port that conflicts with another
-service on your host.
+In `.env`, set `GITEA_ADMIN_PASSWORD`. The default admin user is `mds-admin`,
+and `GITEA_ORG` follows that username. During first-run setup, choose the app
+template from the prompt; `STACK_APP` sets the prompt's default (Go unless
+changed). Keep the default ports if they are available; change only a port that
+conflicts with another service on your host.
 
 Start the setup script:
 
@@ -94,91 +94,50 @@ Start the setup script:
 ./scripts/up.sh
 ```
 
-On a new installation, the script starts **only Gitea**, generates or reuses
-the Flux SSH deploy key, waits for Gitea to become available, then pauses.
-Leave it running while you complete the next step. The registry, CI providers,
-Kubernetes cluster, and Flux are not started until the initial Gitea and
-GitOps setup is verified.
+On a new installation, `up.sh` starts Gitea and provisions the admin account,
+the `app` and `gitops` repositories, Woodpecker OAuth, and the Flux deploy key
+from `.env` and generated local state. It renders both repositories, pushes the
+initial GitOps files, and continues through provider, cluster, and Flux setup.
+Generated OAuth credentials are written to `.env`, which is ignored by Git and
+restricted to the current user by the setup script.
 
-### 2. Set up Gitea and the repositories
+### 2. Authorize Woodpecker and finish CI setup
 
-#### Gitea setup
+After the first run, open Woodpecker at
+[http://localhost:8000](http://localhost:8000) (replace the port with
+`WOODPECKER_PORT` if you changed it). Sign in through Gitea and authorize the
+Woodpecker application. Create a Woodpecker API token and set
+`WOODPECKER_API_TOKEN` in `.env`. Use the account named by
+`WOODPECKER_ADMIN` so the token can activate the repository and configure its
+trusted setting and secret.
 
-Open Gitea at [http://localhost:3000](http://localhost:3000) (replace the port
-with `GITEA_HTTP_PORT` if you changed it) and complete its initial
-configuration. Leave all the default values unchanged on the first page.
-
-On the second page create the initial Gitea account using the username you set
-under `GITEA_ADMIN_USER` in `.env` and set its password.
-
-Once signed in, create two empty repositories named `app` and `gitops`.
-
-> **Optional:** The default `GITEA_ORG` is the Gitea account named by
-> `GITEA_ADMIN_USER`. If you create the repositories under a different user or
-> organization, set `GITEA_ORG` to that owner in `.env` before rendering.
-
-#### Flux deploy key
-
-Add the public key printed by `up.sh` as a **write-enabled deploy key** on the
-`gitops` repository (Settings > Deploy keys). Make sure to select the checkbox
-granting Write access, Flux bootstrap needs write access to commit its generated
-sync manifests.
-
-#### Configure WoodpeckerCI OAuth
-
-In Gitea, create an OAuth2 application for Woodpecker (Profile menu >
-Settings > Applications > Create a new OAuth2 Application). Use these
-callback URLs (replace port of the first two with `WOODPECKER_POR>` if you
-changed it):
-
-```text
-http://localhost:8000/authorize
-http://host.docker.internal:8000/authorize
-http://ci-server:8000/authorize
-```
-
-The `ci-server:8000` URL uses Woodpecker's fixed internal container port; it
-does not change when you change the host port.
-
-Copy the generated client ID and secret into `GITEA_CLIENT` and `GITEA_SECRET`
-in `.env`. Make sure `GITEA_ADMIN_USER` is set to the username you used when
-setting up Gitea, so Woodpecker grants that account server-admin privileges.
-
-> **Optional:** Add your personal SSH key to Gitea so you won't be asked for
-> the username and password when you push or pull the repos.
-
-#### Clone repositories
-
-Use the `workspace/` directory for local clones of the `app` and `gitops`
-repositories. From the project root, load the environment variables and clone
-the repositories. The `copy-templates.sh` command selects the default Go
-template and renders both repositories.
+Rerun the setup script:
 
 ```sh
-source .env
-git clone "http://localhost:${GITEA_HTTP_PORT}/${GITEA_ORG}/app.git" workspace/app
-git clone "http://localhost:${GITEA_HTTP_PORT}/${GITEA_ORG}/gitops.git" workspace/gitops
-./scripts/copy-templates.sh
+./scripts/up.sh
 ```
 
-#### Optional: use SSH for host-side clones
+The script activates `<GITEA_ORG>/app`, adds the Flux private key as the
+`GIT_SSH_KEY` repository secret, applies the `WOODPECKER_TRUSTED_VOLUMES`
+setting, and pushes the rendered app repository to start its pipeline. The
+default enables trusted volumes because the sample pipeline mounts the host
+Docker socket. Set `WOODPECKER_TRUSTED_VOLUMES=false` if you do not want that
+access; the sample pipeline will then need adjustment.
 
-Use these clone commands instead if you prefer SSH:
+For `START_LOCAL_PROVIDERS=false`, this checkout uses Gitea, Woodpecker, and
+the registry owned by another checkout. It does not create resources in those
+shared services: create this stack's organization and repositories, add the
+Flux deploy key to `gitops`, and push the initial GitOps files. Repository
+activation, trusted-volume configuration, and the `GIT_SSH_KEY` secret also
+remain manual in this mode.
 
-```sh
-source .env
-git clone "ssh://git@localhost:${GITEA_SSH_PORT}/${GITEA_ORG}/app.git" workspace/app
-git clone "ssh://git@localhost:${GITEA_SSH_PORT}/${GITEA_ORG}/gitops.git" workspace/gitops
-./scripts/copy-templates.sh
-```
-
-The commands above are for a host terminal, where the published Gitea port is
-available on `localhost`.
+With the default storage settings, the first run creates fresh named volumes.
 
 #### Optional: use another app template
 
-The Go template is the default. Choose either Laravel or Vue by passing its
-name:
+The Go template is the default selection. Choose Laravel or Vue at the
+first-run prompt, or set `STACK_APP` in `.env` to make either the default.
+The renderer can also be run manually with a template name:
 
 ```sh
 # Laravel
@@ -214,67 +173,11 @@ files. After a template or `.env` change, rendering overwrites generated files
 without deleting files left by a previous template; review the resulting diff
 before committing.
 
-#### Continue the core setup
+### 3. Verify the default delivery flow
 
-Commit and push the rendered GitOps files. Git may ask for your Gitea credentials:
-
-```sh
-git -C workspace/gitops add .
-git -C workspace/gitops commit -m "Add initial cluster GitOps configuration"
-git -C workspace/gitops push -u origin HEAD:main
-```
-
-Now return to the waiting terminal and press Enter. The script reloads `.env`
-and checks that the OAuth settings are configured and the GitOps branch is
-accessible with the Flux deploy key. If you stopped the script instead,
-rerun `./scripts/up.sh` to resume; it will repeat the setup checks without
-restarting the installation from scratch. With the default storage settings,
-the first run creates fresh named volumes.
-
-After the script completes, check the Gitea commit history: Flux has pushed
-the bootstrap manifests to the configured cluster path using the deploy key
-you added.
-
-Now all that is left is connecting CI and Source Control and we're good to go.
-
-### 3. Enable the CI workflow
-
-Open Woodpecker at [http://localhost:8000](http://localhost:8000) (replace the
-port with `WOODPECKER_PORT` if you changed it) and sign in through Gitea and
-authorise the application.
-
-Now add the `<GITEA_ORG>/app` repository in Woodpecker (+ / Add repository >
-Enable). In the repository settings, enable **Volumes** under **Trusted** and
-save. The example pipeline requires trusted volumes for its Docker socket mount.
-
-> The Trusted option is only shown to Woodpecker server admins. If it is missing,
-> confirm that `GITEA_ADMIN_USER` in `.env` exactly matches the signed-in Gitea
-> username, then restart the stack with `./scripts/up.sh` and reload the
-> settings page.
-
-In the same repository settings, open the Secrets tab and add the contents of
-the Flux private key file (by default
-[`stack/.state/ssh/flux_deploy_key`](./stack/.state/ssh/flux_deploy_key)) as a
-repository secret named `GIT_SSH_KEY`. If `FLUX_PRIVATE_KEY` is set in `.env`,
-use the file at that path instead. Keep the private key secret; do not commit
-it to either repository.
-
-> The setup script sets the key's permissions to `0644` so the Flux bootstrap
-> container can read it. Other users on the host can also read it, so use this
-> setup only on a trusted machine and do not reuse the key for unrelated access.
-
-> **Laravel only:** Before continuing with step 4, create the database secret
-> using the [Laravel database Secret](#laravel-database-secret) instructions.
-
-### 4. Push the app and verify the default delivery flow
-
-Push the rendered app repository to start the end-to-end delivery flow:
-
-```sh
-git -C workspace/app add .
-git -C workspace/app commit -m "Add example app"
-git -C workspace/app push -u origin HEAD:main
-```
+> **Laravel only:** Create the database secret using the
+> [Laravel database Secret](#laravel-database-secret) instructions before the
+> app deployment completes.
 
 The push triggers the CI pipeline, which runs the tests and, on `main`, builds
 and pushes the image to the registry. The pipeline records the new image
@@ -327,8 +230,9 @@ to Mailpit. If an alert remains firing after startup, investigate it.
 
 The default Go stack does not need an application Secret. If you selected the
 Laravel template, create its `app-database` Secret after Flux has created the
-`staging` namespace and before step 4 above. From the framework checkout, the
-helper can generate it without putting credentials in Git.
+`staging` namespace and before verifying the deployment below. From the
+framework checkout, the helper can generate it without putting credentials in
+Git.
 
 ```sh
 source .env

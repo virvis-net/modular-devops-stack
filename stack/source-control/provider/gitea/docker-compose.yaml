@@ -7,6 +7,10 @@ services:
       - USER_GID=1000
       - GITEA__server__ROOT_URL=${GITEA_ROOT_URL}
       - GITEA__security__ALLOWED_HOST_LIST=${GITEA_ALLOWED_HOSTS}
+      - GITEA__security__INSTALL_LOCK=true
+      - GITEA__service__DISABLE_REGISTRATION=true
+      - GITEA__database__DB_TYPE=sqlite3
+      - GITEA__database__PATH=/data/gitea/gitea.db
       - GITEA__security__EGRESS_MODE=lax
       - GITEA__service__ENABLE_NOTIFY_MAIL=${GITEA_MAIL_NOTIFY:-false}
       - GITEA__mailer__ENABLED=${GITEA_MAIL_ENABLED:-false}
