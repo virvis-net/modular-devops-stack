@@ -40,7 +40,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        -960,
+        -896,
         0
       ]
     },
@@ -53,7 +53,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -736,
+        -672,
         0
       ]
     },
@@ -76,7 +76,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        -512,
+        -448,
         0
       ]
     },
@@ -110,7 +110,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        240,
+        448,
         176
       ]
     },
@@ -144,7 +144,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        -80,
+        224,
         0
       ]
     },
@@ -157,7 +157,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -64,
+        0,
         0
       ]
     },
@@ -170,7 +170,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -288,
+        -224,
         0
       ]
     },
@@ -193,7 +193,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        2240,
+        2480,
         512
       ]
     },
@@ -220,7 +220,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        2688,
+        2928,
         512
       ]
     },
@@ -233,7 +233,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        240,
+        448,
         -176
       ]
     },
@@ -246,7 +246,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        464,
+        672,
         160
       ]
     },
@@ -269,7 +269,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        688,
+        896,
         -176
       ]
     },
@@ -334,7 +334,7 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.5,
       "position": [
-        1152,
+        1344,
         -176
       ]
     },
@@ -361,7 +361,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        1600,
+        2240,
         -192
       ]
     },
@@ -388,7 +388,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        1808,
+        2016,
         160
       ]
     },
@@ -423,7 +423,7 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        464,
+        672,
         -176
       ]
     },
@@ -530,7 +530,7 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        2912,
+        3152,
         512
       ]
     },
@@ -558,7 +558,7 @@
       "typeVersion": 4.5,
       "executeOnce": true,
       "position": [
-        2032,
+        2240,
         160
       ]
     },
@@ -585,7 +585,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        2048,
+        1568,
         -160
       ]
     },
@@ -613,7 +613,7 @@
       "typeVersion": 4.5,
       "executeOnce": true,
       "position": [
-        1824,
+        2464,
         -192
       ]
     },
@@ -641,7 +641,7 @@
       "typeVersion": 4.5,
       "executeOnce": true,
       "position": [
-        2272,
+        1792,
         -160
       ]
     },
@@ -722,7 +722,7 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        912,
+        1120,
         -176
       ]
     },
@@ -735,7 +735,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        928,
+        1120,
         160
       ]
     },
@@ -753,7 +753,7 @@
       "type": "n8n-nodes-base.readWriteFile",
       "typeVersion": 1.1,
       "position": [
-        1376,
+        1568,
         160
       ]
     },
@@ -766,7 +766,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1600,
+        1792,
         160
       ]
     },
@@ -801,7 +801,7 @@
       "typeVersion": 1.1,
       "alwaysOutputData": true,
       "position": [
-        704,
+        896,
         160
       ]
     },
@@ -814,7 +814,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1152,
+        1344,
         160
       ]
     },
@@ -837,7 +837,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        2464,
+        2704,
         512
       ]
     },
@@ -860,7 +860,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        1376,
+        2016,
         -192
       ]
     }
