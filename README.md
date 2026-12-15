@@ -587,6 +587,8 @@ it.
 
 The AI Engineering workflow can be tested by creating issues in the app repository and assigning the `ai/ready` label. The scheduler will automatically pick up the oldest queued issue, start an OpenHands session, and attempt to implement the requested change. Successful runs create a branch and open a pull request for human review.
 
+#### Backend example exercises
+
 The examples below are intended for backend/API templates. They provide a progression from simple tasks to more challenging implementation work. Create a new Gitea issue, copy the title and description, and add the `ai/ready` label.
 
 All API-related exercises should follow the repository conventions documented in:
@@ -597,15 +599,15 @@ docs/architecture/api-blueprint.md
 
 When implementing new resources, prefer existing repository patterns and Laravel conventions over inventing new architectural approaches.
 
-#### Very easy: Build information endpoint
+**Very easy: Build information endpoint**
 
-**Title**
+*Title*
 
 ```text
 Add build information endpoint
 ```
 
-**Description**
+*Description*
 
 ```markdown
 Create an endpoint exposing runtime and build information.
@@ -632,15 +634,17 @@ Requirements:
 - Include tests.
 ```
 
-#### Easy: Application settings API
+---
 
-**Title**
+**Easy: Application settings API**
+
+*Title*
 
 ```text
 Add application settings API
 ```
 
-**Description**
+*Description*
 
 ```markdown
 Implement a simple application settings API.
@@ -681,15 +685,17 @@ Acceptance Criteria:
 - API returns JSON responses.
 ```
 
-#### Medium: Create task management API
+---
 
-**Title**
+**Medium: Task management API**
+
+*Title*
 
 ```text
 Create task management API
 ```
 
-**Description**
+*Description*
 
 ```markdown
 Create CRUD endpoints for tasks.
@@ -727,15 +733,17 @@ Acceptance Criteria:
 - JSON responses.
 ```
 
-#### Hard: Expose failed jobs through the API
+---
 
-**Title**
+**Hard: Expose failed jobs through the API**
+
+*Title*
 
 ```text
 Expose failed jobs through the API
 ```
 
-**Description**
+*Description*
 
 ```markdown
 Create API endpoints for inspecting failed jobs.
@@ -760,15 +768,17 @@ Acceptance Criteria:
 - Tests pass.
 ```
 
-#### Very hard: Implement API key management
+---
 
-**Title**
+**Very hard: API key management**
+
+*Title*
 
 ```text
 Implement API key management
 ```
 
-**Description**
+*Description*
 
 ```markdown
 Create API key management functionality.
@@ -796,7 +806,9 @@ Acceptance Criteria:
 - Tests pass.
 ```
 
-#### Advanced exercise: Laravel Sanctum authentication
+---
+
+**Advanced exercise: Laravel Sanctum authentication**
 
 For a more realistic feature request, create an issue that requires integrating Laravel Sanctum into an existing application rather than implementing a standalone feature from scratch.
 
@@ -811,6 +823,110 @@ A good AI-ready issue should:
 - Include explicit acceptance criteria and a requirement that the CI pipeline passes.
 
 This exercise is particularly useful because it requires the agent to understand and extend existing framework infrastructure, configure middleware, update tests, and document the resulting authentication workflow.
+
+#### Frontend example exercises
+
+The following issues can be created in the Vue application repository to evaluate AI-assisted development workflows. They intentionally increase in complexity and exercise different aspects of the repository.
+
+**Easy: Application version in footer**
+
+*Title*
+
+Display application version in footer
+
+*Description*
+
+```markdown
+## Context
+
+Users should be able to identify which version of the application they are currently using.
+
+## Requirements
+
+- Display the version from `package.json` in the application UI.
+- The version should be visible on every page.
+- Use Vue idioms and avoid duplicating version information.
+- Style the version information unobtrusively.
+
+## Acceptance Criteria
+
+- The version displayed matches the value from `package.json`.
+- The version is visible from all routes.
+- Changing the version in `package.json` automatically updates the displayed version.
+- The application builds successfully.
+```
+
+---
+
+**Medium: Current step in page title**
+
+*Title*
+
+Display current workflow step in page title
+
+*Description*
+
+```markdown
+## Context
+
+The application consists of multiple workflow screens.
+
+Users should be able to identify their current location in the workflow, even when the browser tab is not in focus.
+
+## Requirements
+
+- Display the current workflow step in the browser page title.
+- Expected workflow steps:
+  - Start
+  - Details
+  - Complete
+- The page title should update automatically as users navigate through the workflow.
+- Follow repository documentation and Vue architecture guidance.
+
+## Acceptance Criteria
+
+- The browser page title reflects the current workflow step.
+- Navigation updates the title automatically.
+- No page refresh is required.
+- The implementation is integrated with the existing routing structure.
+- The application builds successfully.
+```
+
+---
+
+**Hard: Refactor views to use a shared component**
+
+*Title*
+
+Refactor workflow views to use a shared layout component
+
+*Description*
+
+```markdown
+## Context
+
+The workflow views share common structure and presentation concerns.
+
+To improve maintainability and reduce duplication, extract the shared structure into a reusable component.
+
+## Requirements
+
+- Identify common structure shared by `StartView`, `DetailsView`, and `CompleteView`.
+- Create a reusable layout component.
+- Refactor the workflow views to use the shared component.
+- Preserve existing behaviour and appearance.
+- Avoid unnecessary abstraction.
+- Follow repository architecture guidance.
+
+## Acceptance Criteria
+
+- Common workflow structure exists in a reusable component.
+- Existing functionality is unchanged.
+- Duplicate markup is reduced.
+- The implementation remains easy to understand.
+- The application builds successfully.
+- No build or runtime errors are introduced.
+```
 
 ## Troubleshooting commands
 
