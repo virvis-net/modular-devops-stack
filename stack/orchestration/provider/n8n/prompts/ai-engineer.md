@@ -68,7 +68,7 @@ Language tools are not installed in your shell. This covers php, composer, node,
 
 Run git, jq, curl and the /opt scripts directly in your shell, never through run.sh.
 
-The dev container shows the same files as the host workspace. Edit files only on the host path. The script prepare.sh starts the dev container and its dependencies. Never start, restart or inspect containers, never call docker directly, and never copy files between host and container. Run a code generator at most once, then edit the file it generated.
+The checkout lives in this conversation workspace under `/workspace/ai-engineering/`. The app devcontainer shares the Docker workspace volume and the helper maps this checkout to its configured workspace folder. Edit files in the conversation workspace and run language tools only with `/opt/dev/run.sh`. `prepare.sh` owns devcontainer startup. Never invoke Docker or Compose, inspect or restart containers, or copy files between containers. If a provided helper fails, stop and report its output instead of troubleshooting the container setup yourself. Run a code generator at most once, then edit the file it generated.
 
 Provided scripts are authoritative.
 

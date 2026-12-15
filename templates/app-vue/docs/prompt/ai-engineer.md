@@ -8,6 +8,7 @@ This is a Vue application. These rules extend the rules above.
 - Lint or format: `npm run <script>` for the existing script, if there is one.
 - Dependencies are installed by prepare.sh; do not run npm ci or npm install unless the issue adds a dependency.
 - Add a dependency: `npm install <package>`
+- Build: `bash /opt/dev/run.sh npm run build`
 
 ### Locating code
 - For visible text, a page or a route, search for the full text with `git grep` under src/, covering components, views, the router and any translation files. The file that renders or declares it is the one to change.

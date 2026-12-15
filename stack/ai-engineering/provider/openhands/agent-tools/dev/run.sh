@@ -13,6 +13,10 @@ if [ ! -f "$DC_JSON" ]; then
   echo "ERROR: run this command from a repository with $DC_JSON" >&2
   exit 3
 fi
+if [ ! -f .devcontainer/compose.ai-engineering.yaml ]; then
+  echo "ERROR: repository devcontainer is missing .devcontainer/compose.ai-engineering.yaml for the shared workspace volume" >&2
+  exit 3
+fi
 
 SERVICE="$(jq -r '.service' "$DC_JSON")"
 WORKDIR="$(jq -r '.workspaceFolder // "."' "$DC_JSON")"
@@ -28,13 +32,18 @@ COMPOSE=(docker compose -p mds-ai-workspace)
 while IFS= read -r file; do
   [ -n "$file" ] && COMPOSE+=(-f ".devcontainer/$file")
 done <<< "$FILES_RAW"
-if [ -f .devcontainer/compose.ai-engineering.yaml ]; then
-  COMPOSE+=(-f .devcontainer/compose.ai-engineering.yaml)
-fi
+COMPOSE+=(-f .devcontainer/compose.ai-engineering.yaml)
 
 CONTAINER="${DEV_CONTAINER:-$("${COMPOSE[@]}" ps -q "$SERVICE" | head -1)}"
 if [ -z "$CONTAINER" ] || ! docker inspect -f '{{.State.Running}}' "$CONTAINER" 2>/dev/null | grep -q true; then
-  echo "ERROR: devcontainer service $SERVICE is not running; run /opt/agent/prepare.sh first" >&2
+  STOPPED="$("${COMPOSE[@]}" ps --all -q "$SERVICE" | head -1)"
+  if [ -n "$STOPPED" ]; then
+    echo "ERROR: devcontainer service $SERVICE has stopped. Recent service logs:" >&2
+    "${COMPOSE[@]}" ps --all "$SERVICE" >&2 || true
+    "${COMPOSE[@]}" logs --tail=40 "$SERVICE" >&2 || true
+  else
+    echo "ERROR: devcontainer service $SERVICE has no container. Preparation may not have started it." >&2
+  fi
   exit 3
 fi
 

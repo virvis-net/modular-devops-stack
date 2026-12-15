@@ -46,6 +46,8 @@ ok "working tree clean"
 # 2. Dev container and its dependencies, as defined by devcontainer.json
 DC_JSON=".devcontainer/devcontainer.json"
 [ -f "$DC_JSON" ] || fail "no $DC_JSON in this repository" 4
+[ -f .devcontainer/compose.ai-engineering.yaml ] \
+  || fail "repository devcontainer is missing .devcontainer/compose.ai-engineering.yaml for the shared workspace volume" 4
 
 SERVICE="$(jq -r '.service' "$DC_JSON" 2>/dev/null)" \
   || fail "cannot parse $DC_JSON (comments in the file? jq needs plain JSON)" 4
@@ -56,9 +58,7 @@ SERVICES_RAW="$(jq -r '(.runServices // [.service]) | .[]' "$DC_JSON")"
 
 COMPOSE=(docker compose -p mds-ai-workspace)
 while IFS= read -r f; do COMPOSE+=(-f ".devcontainer/$f"); done <<< "$FILES_RAW"
-if [ -f .devcontainer/compose.ai-engineering.yaml ]; then
-  COMPOSE+=(-f .devcontainer/compose.ai-engineering.yaml)
-fi
+COMPOSE+=(-f .devcontainer/compose.ai-engineering.yaml)
 mapfile -t SERVICES <<< "$SERVICES_RAW"
 
 # One issue runs at a time. Stop the preceding issue's devcontainer stack so
