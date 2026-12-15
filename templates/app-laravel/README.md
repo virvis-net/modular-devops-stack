@@ -212,10 +212,11 @@ The Laravel `.devcontainer/compose.infra.yaml` provides a local MariaDB and
 Redis for this app only. These are development-only services and credentials,
 separate from MariaDB 13.0 and Redis 8.10 deployed by this template in Kubernetes.
 Compose keeps this data and network separate from the Modular DevOps Stack.
-MariaDB is published only on localhost port `3307` for desktop database
-clients. In HeidiSQL, connect to host `127.0.0.1`, port `3307`, user `app`,
-password `app`, and database `app`. These credentials are for local
-development only.
+The local-only `compose.local.yaml` publishes MariaDB on localhost port `3307`
+for desktop database clients. In HeidiSQL, connect to host `127.0.0.1`, port
+`3307`, user `app`, password `app`, and database `app`. These credentials are
+for local development only. AI Engineer excludes that local override and
+removes any MariaDB host port mapping in its devcontainer override.
 
 ## Worker and scheduler
 

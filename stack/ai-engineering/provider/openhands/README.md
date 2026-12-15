@@ -73,6 +73,8 @@ of the issue prompt:
   `main`, and creates the issue branch. Devcontainers should use the shared
   Compose project name `mds-ai-workspace`, since only one issue is scheduled at
   a time and the next preparation stops that project's previous containers.
+  Compose files named `compose.local.yaml` are reserved for local-only settings
+  such as published host ports and are omitted by the AI helpers.
 - `agent-tools/agent/reset.sh` and the framework hooks reset or prepare
   application-specific environments.
 - `agent-tools/agent/create-pr.sh` creates a pull request through the approved

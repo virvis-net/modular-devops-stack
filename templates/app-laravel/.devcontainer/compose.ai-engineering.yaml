@@ -6,6 +6,8 @@ services:
     command: bash /var/www/html${AI_ENGINEERING_RELATIVE_PATH:-}/.devcontainer/start.sh
     environment:
       APP_ROOT: /var/www/html${AI_ENGINEERING_RELATIVE_PATH:-}
+  mariadb:
+    ports: !reset []
 
 volumes:
   ai-engineering-workspaces:

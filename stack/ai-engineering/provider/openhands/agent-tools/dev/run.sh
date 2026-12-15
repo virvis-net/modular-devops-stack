@@ -27,7 +27,7 @@ case "$PWD" in
 esac
 export AI_ENGINEERING_RELATIVE_PATH
 CONTAINER_WORKDIR="${WORKDIR%/}${AI_ENGINEERING_RELATIVE_PATH}"
-FILES_RAW="$(jq -r '.dockerComposeFile | if type=="array" then .[] else . end' "$DC_JSON")"
+FILES_RAW="$(jq -r '.dockerComposeFile | if type=="array" then .[] else . end | select((split("/") | last) != "compose.local.yaml")' "$DC_JSON")"
 COMPOSE=(docker compose -p mds-ai-workspace)
 while IFS= read -r file; do
   [ -n "$file" ] && COMPOSE+=(-f ".devcontainer/$file")

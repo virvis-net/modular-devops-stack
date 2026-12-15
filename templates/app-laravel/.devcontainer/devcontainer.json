@@ -2,7 +2,8 @@
   "name": "Modular DevOps Stack Laravel App",
   "dockerComposeFile": [
     "compose.yaml",
-    "compose.infra.yaml"
+    "compose.infra.yaml",
+    "compose.local.yaml"
   ],
   "service": "app",
   "runServices": [

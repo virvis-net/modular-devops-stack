@@ -52,7 +52,7 @@ DC_JSON=".devcontainer/devcontainer.json"
 SERVICE="$(jq -r '.service' "$DC_JSON" 2>/dev/null)" \
   || fail "cannot parse $DC_JSON (comments in the file? jq needs plain JSON)" 4
 DEVCONTAINER_WORKSPACE="$(jq -r '.workspaceFolder // "."' "$DC_JSON")"
-FILES_RAW="$(jq -r '.dockerComposeFile | if type=="array" then .[] else . end' "$DC_JSON")" \
+FILES_RAW="$(jq -r '.dockerComposeFile | if type=="array" then .[] else . end | select((split("/") | last) != "compose.local.yaml")' "$DC_JSON")" \
   || fail "no dockerComposeFile in $DC_JSON" 4
 SERVICES_RAW="$(jq -r '(.runServices // [.service]) | .[]' "$DC_JSON")"
 
