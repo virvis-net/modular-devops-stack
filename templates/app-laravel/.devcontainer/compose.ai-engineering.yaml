@@ -1,11 +1,11 @@
 services:
   app:
-    working_dir: /var/www/html${AI_ENGINEERING_RELATIVE_PATH:-}
+    working_dir: "/var/www/html${AI_ENGINEERING_RELATIVE_PATH:?AI_ENGINEERING_RELATIVE_PATH must be set}"
     volumes:
       - ai-engineering-workspaces:/var/www/html
-    command: bash /var/www/html${AI_ENGINEERING_RELATIVE_PATH:-}/.devcontainer/start.sh
+    command: "bash /var/www/html${AI_ENGINEERING_RELATIVE_PATH:?AI_ENGINEERING_RELATIVE_PATH must be set}/.devcontainer/start.sh"
     environment:
-      APP_ROOT: /var/www/html${AI_ENGINEERING_RELATIVE_PATH:-}
+      APP_ROOT: "/var/www/html${AI_ENGINEERING_RELATIVE_PATH:?AI_ENGINEERING_RELATIVE_PATH must be set}"
   mariadb:
     ports: !reset []
 

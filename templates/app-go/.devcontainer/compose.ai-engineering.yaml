@@ -1,6 +1,6 @@
 services:
   app:
-    working_dir: /workspace${AI_ENGINEERING_RELATIVE_PATH:-}
+    working_dir: "/workspace${AI_ENGINEERING_RELATIVE_PATH:?AI_ENGINEERING_RELATIVE_PATH must be set}"
     volumes:
       - ai-engineering-workspaces:/workspace
 

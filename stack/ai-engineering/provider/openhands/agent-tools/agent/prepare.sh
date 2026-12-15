@@ -24,11 +24,25 @@ case "$PWD" in
 esac
 export AI_ENGINEERING_RELATIVE_PATH
 
-if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+REPOSITORY_URL="http://scm:3000/${REPOSITORY}.git"
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  if ! git remote get-url origin >/dev/null 2>&1; then
+    if [ -n "$(find . -mindepth 1 -maxdepth 1 ! -name .git -print -quit)" ]; then
+      fail "workspace has files but its Git repository has no origin remote" 2
+    fi
+    git remote add origin "$REPOSITORY_URL" \
+      || fail "could not configure origin for ${REPOSITORY}" 2
+    git fetch origin \
+      || fail "could not fetch ${REPOSITORY}" 2
+    git checkout -B main origin/main \
+      || fail "could not check out main from ${REPOSITORY}" 2
+    ok "connected the initialized workspace to ${REPOSITORY}"
+  fi
+else
   if [ -n "$(find . -mindepth 1 -maxdepth 1 -print -quit)" ]; then
     fail "conversation workspace is not empty and is not a Git repository" 2
   fi
-  git clone "http://scm:3000/${REPOSITORY}.git" . \
+  git clone "$REPOSITORY_URL" . \
     || fail "could not clone ${REPOSITORY}" 2
   ok "cloned ${REPOSITORY}"
 fi
