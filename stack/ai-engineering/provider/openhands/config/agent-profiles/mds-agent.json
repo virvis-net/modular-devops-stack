@@ -1,7 +1,7 @@
 {
   "name": "mds-agent",
   "agent_kind": "openhands",
-  "llm_profile_ref": "qwen3.8",
+  "llm_profile_ref": "qwen4.0",
   "public_skills": [],
   "condenser": {
     "max_size": 120,
