@@ -388,7 +388,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "={{\n  `${$env.GITEA_API_URL}/repos/${$('Select processing issue').item.json.repository.full_name}/issues/${$('Select processing issue').item.json.id}/labels`\n}}",
+        "url": "={{\n  `${$env.GITEA_API_URL}/repos/${$('Select processing issue').item.json.repository.full_name}/issues/${$('Select processing issue').item.json.number}/labels`\n}}",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -612,7 +612,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "={{\n  `${$env.GITEA_API_URL}/repos/${$('Select processing issue').item.json.repository.full_name}/issues/${$('Select processing issue').item.json.id}/labels`\n}}",
+        "url": "={{\n  `${$env.GITEA_API_URL}/repos/${$('Select processing issue').item.json.repository.full_name}/issues/${$('Select processing issue').item.json.number}/labels`\n}}",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
