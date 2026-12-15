@@ -1,17 +1,19 @@
 # Modular DevOps Stack
 
-A local-first lab for learning, experimenting with, and composing a complete
-DevOps system. It combines source control, CI, container delivery, runtime
-platforms, GitOps, ingress, observability, and AI engineering.
+A local-first AI engineering platform for building, delivering, and observing
+applications across composable stacks. It combines source control, CI, container
+delivery, Kubernetes, GitOps, ingress, observability, and issue-driven AI coding
+workflows.
 
 ## Overview
 
-Modular DevOps Stack is a local-first **skeleton for a complete DevOps
-system**. It provides a working example of how source control, CI, container
-images, Kubernetes, GitOps delivery, ingress, observability, and AI engineering
-fit together. Use it as a learning lab or as a starting point for replacing or
-extending components. It is not meant as a turnkey, provider-independent
-production platform.
+Modular DevOps Stack is a local-first **platform for AI-assisted software
+engineering**, built on a composable DevOps foundation. It brings together
+source control, CI, container delivery, Kubernetes, GitOps, ingress, and
+observability, with Go, Laravel, and Vue application stacks and an optional
+issue-to-pull-request workflow. Use it to learn, experiment, and extend the
+systems that support AI-assisted development. It is not a turnkey,
+provider-independent production platform.
 
 The current example is built from Gitea, Woodpecker CI, a local Docker
 registry, k3d, Flux, ingress-nginx, and a Kubernetes observability stack. The
@@ -40,8 +42,10 @@ tests the change, checks CI, and opens a pull request for human review and
 approval. Containerised Ollama or a native host Ollama instance can provide the
 model.
 
-The stack is intentionally small and local. The components and example app
-form an end-to-end path that can be inspected, tested, and adapted.
+The stack is designed for local development and can run multiple application
+stacks side by side. Shared Gitea, Woodpecker, and registry services, plus
+cross-stack telemetry, support workflows that span a frontend and backend.
+Each component and example app can be inspected and adapted independently.
 
 ### Key capabilities
 
@@ -65,8 +69,23 @@ form an end-to-end path that can be inspected, tested, and adapted.
 A repository setup helper script renders the app and GitOps templates using the
 relevant stack, registry, Gitea SSH, and cluster settings from `.env`.
 
-The CI agent mounts the host Docker socket so pipelines can build images. Only
-activate trusted repositories whose code you control.
+## Security considerations
+
+This project is intended for a trusted development environment. The Woodpecker
+agent mounts the host Docker socket so pipelines can build images, and the
+OpenHands agent mounts it to start repository devcontainers. Code run by either
+agent can control the Docker daemon and may gain broad access to the host. Only
+run repositories and issue tasks you trust; use dedicated, least-privileged
+tokens for the AI workflow.
+
+The OpenHands and n8n Compose port mappings do not specify a host address, so
+Docker may publish those services on all host interfaces. The documented
+`localhost` URLs work on the host, but do not imply that access is limited to
+the host. Bind browser-facing ports to `127.0.0.1` when local-only access is
+intended. Before binding OpenHands this way, route n8n's OpenHands API requests
+through the internal `coding-agent:8000` Compose address; they currently use
+the host gateway and published port. Grafana dashboards and the Mailpit inbox
+also have unauthenticated access, as described in the Observability section.
 
 ## Initial installation
 
@@ -481,7 +500,7 @@ backups. Prometheus data uses ephemeral pod storage.
 
 ## AI Engineering
 
-The optional AI Engineering setup watches Gitea issues, starts an OpenHands coding agent through n8n, and runs the model in Ollama. The bootstrap automates the resources needed for the workflow: Gitea labels, n8n workflows and data tables, OpenHands provider connections and profiles, and the application workspace. The n8n prompt also uses dedicated agent scripts for repository preparation, CI checks, pull-request creation, and stopped-work reporting, so the agent can focus on implementing and testing the issue.
+The optional AI Engineering setup watches Gitea issues, starts an OpenHands coding agent through n8n, and runs the model in Ollama. Bootstrap jobs configure Gitea labels, n8n workflows and data tables, and OpenHands provider connections, profiles, and workspaces. Dedicated agent scripts handle repository preparation, CI checks, pull-request creation, and stopped-work reporting, leaving the agent to focus on implementing and testing the issue.
 
 Before starting, generate or retrieve these values:
 
@@ -498,7 +517,7 @@ Build and start the AI Engineering services:
 ./scripts/ai-engineering.sh up
 ```
 
-The script starts OpenHands and n8n, pulls the configured Ollama model when needed, and waits for the bootstraps to finish. OpenHands is available at [http://localhost:8001/canvas](http://localhost:8001/canvas) (replace the port with `OPENHANDS_PORT` if you changed it) and n8n at [http://localhost:5678](http://localhost:5678) (replace the port with `N8N_PORT` if you changed it).
+The script starts OpenHands and n8n, pulls the configured Ollama model when needed, and waits for the model host and writable workspace. The one-shot bootstrap jobs run asynchronously and may still be running when the command returns. Check `./scripts/ai-engineering.sh logs` for successful bootstrap completion before submitting work. OpenHands is available at [http://localhost:8001/canvas](http://localhost:8001/canvas) (replace the port with `OPENHANDS_PORT` if you changed it) and n8n at [http://localhost:5678](http://localhost:5678) (replace the port with `N8N_PORT` if you changed it).
 
 To submit work, create or edit an issue in Gitea with clear, specific instructions and assign the `ai/ready` label. The scheduler checks open issues every minute and processes the oldest queued issue when no AI job is already in progress. It changes the issue labels to `ai/in-progress`, `ai/review`, or `ai/needs-human` as the work progresses. A successful agent run pushes a branch and opens a pull request; human review and merge are still required.
 
@@ -1082,15 +1101,6 @@ must survive container or cluster recreation.
 - Investigate whether local NPUs could accelerate planning, retrieval,
   embeddings, classification, and repository analysis workloads while
   GPUs remain focused on code-generation tasks.
-- Each OpenHands conversation should use a dedicated workspace. The
-  current implementation uses a single workspace for all conversations, so
-  context is lost when the container is stopped or restarted. A future
-  improvement is to create a new workspace for each issue, clone the repository
-  and possibly persist it in a volume, so the agent can continue working on an
-  issue even after the container is stopped or restarted.
-- Enable multi-stack support for the AI Engineering workflow, so that an
-  OpenHands agent can work on issues of different repositories hosted in the
-  same Gitea instance.
 
 ## Project layout
 

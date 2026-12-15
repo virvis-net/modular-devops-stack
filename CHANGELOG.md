@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.3.0 - AI Engineering improvements
+- Expanded the issue workflow to support multiple `app` repositories in a
+  shared Gitea instance, with repository-aware labels, prompts, and pull
+  requests.
+- Added fresh, persistent per-issue workspaces and repository-specific agent
+  guidance for Go, Laravel, and Vue projects.
+- Improved AI service bootstrapping and devcontainer setup, including model
+  profile updates and configurable Qwen model definitions.
+- Added a Go API architecture blueprint and frontend exercises for evaluating
+  AI-assisted changes.
+- Updated project framing and documentation for the current multi-stack AI
+  engineering platform.
+
 ## 1.2.0 - AI Engineering capability
 - Added n8n workflows that queue labelled Gitea issues and orchestrate AI
   Engineering jobs.
