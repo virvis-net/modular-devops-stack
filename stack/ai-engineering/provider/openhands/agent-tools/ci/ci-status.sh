@@ -2,7 +2,7 @@
 # usage: [CI_EVENT=push|pr] ci-status.sh <repository-full-name> [sha] [max_polls]   (defaults: push, HEAD, 20 polls x 15s)
 set -u
 REPOSITORY="${1:?usage: ci-status.sh <repository-full-name> [sha] [max_polls]}"
-SHA="${2:-$(git -C "$WORKSPACE_DIRECTORY/app" rev-parse HEAD)}"; MAX="${3:-20}"
+SHA="${2:-$(git rev-parse HEAD)}"; MAX="${3:-20}"
 if [[ "$REPOSITORY" != */* || "$REPOSITORY" == */*/* ]]; then
   echo "repository must be owner/name: $REPOSITORY" >&2
   exit 2

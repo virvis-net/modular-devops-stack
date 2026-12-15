@@ -7,7 +7,7 @@
 }
 
 :8080 {
-	root * /var/www/html/public
+	root * {$APP_ROOT:/var/www/html}/public
 	php_server {
 		try_files {path} index.php
 	}

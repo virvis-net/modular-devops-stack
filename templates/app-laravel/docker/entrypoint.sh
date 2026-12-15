@@ -2,7 +2,7 @@
 set -euo pipefail
 
 frankenphp run \
-    --config /var/www/html/Caddyfile \
+    --config "${APP_ROOT:-/var/www/html}/Caddyfile" \
     --adapter caddyfile &
 app_pid=$!
 php -S 0.0.0.0:9090 -t public docker/metrics-router.php &

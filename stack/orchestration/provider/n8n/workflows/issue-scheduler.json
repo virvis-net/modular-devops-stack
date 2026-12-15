@@ -206,6 +206,46 @@
     },
     {
       "parameters": {
+        "jsCode": "const issue = $('Branch name').first().json;\nconst workspaces = $('Get agent workspaces').first().json.workspaces || [];\nconst parent = workspaces.find(workspace => workspace.id === 'workspace/ai-engineering')?.path;\nif (!parent) throw new Error('OpenHands workspace workspace/ai-engineering is not registered');\nif (!/^\\d+$/.test(String(issue.id))) throw new Error('Issue has an invalid Gitea ID');\nif (!/^\\d+$/.test(String(issue.attempt))) throw new Error('Issue attempt is invalid');\nconst working_dir = `${parent.replace(/\\/+$/, '')}/issue-${issue.id}-attempt-${issue.attempt}`;\nconst quote = value => \"'\" + value.replace(/'/g, \"'\\\\''\") + \"'\";\nreturn [{ json: { parent, working_dir, mkdirCommand: `mkdir -p -- ${quote(working_dir)}` } }];"
+      },
+      "id": "6b2b8576-0644-4949-b2d0-26ba547e9370",
+      "name": "Build conversation workspace",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2928,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ `${$env.OPENHANDS_API_URL}/bash/execute_bash_command` }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Session-API-Key",
+              "value": "={{ $env.OPENHANDS_ACCESS_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"command\": {{ JSON.stringify($('Build conversation workspace').first().json.mkdirCommand) }},\n  \"cwd\": {{ JSON.stringify($('Build conversation workspace').first().json.parent) }},\n  \"timeout\": 30\n}",
+        "options": {}
+      },
+      "id": "4ee8f275-9a87-4a56-92cf-08efb4c88dc0",
+      "name": "Create conversation workspace",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3152,
+        512
+      ]
+    },
+    {
+      "parameters": {
         "method": "POST",
         "url": "={{\n  `${$env.OPENHANDS_API_URL}/conversations`\n}}",
         "sendHeaders": true,
@@ -219,7 +259,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"agent_profile_id\": \"{{$('Get agent profiles').first().json.active_agent_profile_id}}\",\n  \"workspace\": {\n    \"working_dir\": \"{{$('Get agent workspaces').first().json.workspaces.find(w => w.id === 'workspace/app')?.path}}\"\n  },\n  \"max_iterations\": 120,\n  \"initial_message\": {\n    \"role\": \"user\",\n    \"content\": [\n      {\n        \"type\": \"text\",\n        \"text\": {{ JSON.stringify($('Render prompt').first().json.prompt) }}\n      }\n    ]\n  }\n}",
+        "jsonBody": "={\n  \"agent_profile_id\": \"{{$('Get agent profiles').first().json.active_agent_profile_id}}\",\n  \"workspace\": {\n    \"working_dir\": \"{{$('Build conversation workspace').first().json.working_dir}}\"\n  },\n  \"max_iterations\": 120,\n  \"initial_message\": {\n    \"role\": \"user\",\n    \"content\": [\n      {\n        \"type\": \"text\",\n        \"text\": {{ JSON.stringify($('Render prompt').first().json.prompt) }}\n      }\n    ]\n  }\n}",
         "options": {}
       },
       "id": "765facce-e554-4f83-a07c-5d5c97786719",
@@ -227,7 +267,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        2928,
+        3376,
         512
       ]
     },
@@ -537,7 +577,7 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        3152,
+        3600,
         512
       ]
     },
@@ -1167,7 +1207,7 @@
       "main": [
         [
           {
-            "node": "Create conversation",
+            "node": "Build conversation workspace",
             "type": "main",
             "index": 0
           }
@@ -1179,6 +1219,28 @@
         [
           {
             "node": "Update label Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build conversation workspace": {
+      "main": [
+        [
+          {
+            "node": "Create conversation workspace",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create conversation workspace": {
+      "main": [
+        [
+          {
+            "node": "Create conversation",
             "type": "main",
             "index": 0
           }

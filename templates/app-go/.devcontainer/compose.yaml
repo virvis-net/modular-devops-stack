@@ -4,6 +4,7 @@ services:
   app:
     image: golang:1.22-bookworm
     init: true
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     working_dir: /workspace
     volumes:
       - ..:/workspace:cached
@@ -11,4 +12,8 @@ services:
       - "host.docker.internal:host-gateway"
     command: go run ./src
     environment:
+      HOME: /tmp
+      GOCACHE: /tmp/go-build
+      GOMODCACHE: /tmp/go-mod
+      GOPATH: /tmp/go
       OTEL_SERVICE_NAME: app-dev

@@ -5,10 +5,14 @@ It is kept separate from the normal stack startup by default and is started
 by `./scripts/ai-engineering.sh up`. Conversations are started automatically
 only by the n8n scheduler after an issue receives `ai/ready`.
 
-The Compose service joins the same external Docker network as Gitea, mounts
-the app checkout at `workspace/app` and a dedicated local work area at
-`/projects`. It mounts the host Docker socket for supported development and
-test workflows and does not mount the GitOps checkout.
+The Compose service joins the same external Docker network as Gitea and uses a
+named Docker volume at `/workspace` for per-issue, per-attempt workspaces. The
+scheduler creates one directory for each conversation, and the agent clones
+that issue's repository into it before starting the repository's devcontainer.
+The devcontainer shares the named volume, so checkouts stay inside Docker
+storage without a host checkout bind mount. OpenHands also mounts its local
+work area at `/projects` and the host Docker socket so the agent can start app
+devcontainers. It does not mount the GitOps checkout.
 The launcher creates `workspace/openhands` as the invoking host user for that
 work area. Browser configuration is stored under `/projects/.config`, which
 is writable by the mapped user. Gitea API and Git requests use Gitea's
@@ -19,18 +23,16 @@ Engineering guide](../../../../README.md#ai-engineering)
 for startup, credentials, and the end-to-end workflow.
 
 The Gitea token is available to agent processes in this container. Use a
-dedicated Gitea account with access only to the app repository; agent-run
-commands can read the token. Git uses an HTTP authorization header so
-credentials are not embedded in the remote URL. The Compose environment
-marks `workspace/app` as a safe Git directory and rewrites the host-side
-localhost and configured Gitea SSH URLs to the internal HTTP endpoint, so Git
-does not need an SSH client in the coding-agent container. The Compose service
-runs as the host user's UID and GID, which the launcher detects automatically,
-so the mounted checkout and its `.git` directory remain writable without
-changing their permissions. Set `OPENHANDS_UID` and `OPENHANDS_GID` in `.env`
-only if you need to override the detected IDs. A one-shot initialization
-service aligns ownership of the private OpenHands state volume with those IDs;
-it does not mount or change the app checkout.
+dedicated Gitea account with access to the repositories the agent may work on;
+agent-run commands can read the token. Git uses an HTTP authorization header
+so credentials are not embedded in the remote URL. The Compose environment
+rewrites the host-side localhost and configured Gitea SSH URLs to the internal
+HTTP endpoint, so Git does not need an SSH client in the coding-agent
+container. The Compose service runs as the host user's UID and GID, which the
+launcher detects automatically. Those IDs are also passed to app devcontainers
+so the cloned files remain writable. Set `OPENHANDS_UID` and `OPENHANDS_GID`
+in `.env` only if you need to override the detected IDs. A one-shot
+initialization service aligns volume ownership with those IDs.
 
 OpenHands state is stored in the `${STACK_NAME}-openhands-data` Docker volume.
 
@@ -46,7 +48,8 @@ The one-shot `coding-agent-bootstrap` service deploys JSON resources from
   provider connection and can select a model, context, temperature, timeout,
   and reasoning settings.
 - `agent-profiles/mds-agent.json` defines the agent profile used by n8n.
-- `workspaces/app.json` registers `workspace/app` as the coding workspace.
+- `workspaces/ai-engineering.json` registers `/workspace/ai-engineering` as
+  the parent directory used by per-conversation workspaces.
 - `settings.json` selects the active LLM and agent profiles.
 
 The bootstrap applies resources by name and is safe to rerun. It validates
@@ -65,9 +68,11 @@ provider connection. Set `OPENHANDS_GITEA_TOKEN` and
 The shared scripts mounted below `/opt` keep repository and CI conventions out
 of the issue prompt:
 
-- `agent-tools/agent/prepare.sh` checks repository state, starts the
-  application development environment, updates `main`, and creates the issue
-  branch.
+- `agent-tools/agent/prepare.sh` clones the issue repository into the current
+  conversation workspace, starts the repository's devcontainer, updates
+  `main`, and creates the issue branch. Devcontainers should use the shared
+  Compose project name `mds-ai-workspace`, since only one issue is scheduled at
+  a time and the next preparation stops that project's previous containers.
 - `agent-tools/agent/reset.sh` and the framework hooks reset or prepare
   application-specific environments.
 - `agent-tools/agent/create-pr.sh` creates a pull request through the approved
@@ -76,8 +81,8 @@ of the issue prompt:
 - `agent-tools/agent/comment-stop.sh` reports stopped work on the issue and
   also takes the repository's `owner/name` first.
 - `agent-tools/ci/ci-status.sh` takes the repository's `owner/name` first and
-  reads Gitea status for the current or a specified commit. `ci-details.sh`
-  reads the corresponding Woodpecker pipeline.
+  reads Gitea status for the current checkout or a specified commit.
+  `ci-details.sh` reads the corresponding Woodpecker pipeline.
 - `agent-tools/dev/run.sh` executes the supported language tools inside the
   development environment.
 

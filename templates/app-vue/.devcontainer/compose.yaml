@@ -1,0 +1,16 @@
+name: mds-app-vue-dev
+
+services:
+  app:
+    image: mcr.microsoft.com/devcontainers/javascript-node:26-bookworm
+    init: true
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    working_dir: /workspace
+    volumes:
+      - ..:/workspace:cached
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    environment:
+      HOME: /tmp
+      npm_config_cache: /tmp/npm-cache
