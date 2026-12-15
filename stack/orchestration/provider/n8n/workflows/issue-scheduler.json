@@ -69,7 +69,14 @@
             }
           ]
         },
-        "options": {}
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "labels_json"
+            }
+          }
+        }
       },
       "id": "5886eb1d-a30d-4141-8e0d-4a10a9b9944e",
       "name": "Get repo labels",
@@ -163,7 +170,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const repositories = $('Get label repositories').all();\nconst labelsByRepo = {};\n\nfor (const item of $input.all()) {\n  const paired = Array.isArray(item.pairedItem) ? item.pairedItem[0] : item.pairedItem;\n  const repository = repositories[paired?.item]?.json.full_name;\n  if (!repository) throw new Error('Could not match labels to their repository');\n  labelsByRepo[repository] ??= {};\n  const label = item.json;\n  if (label.name.startsWith('ai/')) labelsByRepo[repository][label.name] = label.id;\n}\n\nfor (const [repository, labels] of Object.entries(labelsByRepo)) {\n  for (const name of ['ai/ready', 'ai/in-progress', 'ai/needs-human', 'ai/review']) {\n    if (labels[name] === undefined) throw new Error(`Missing ${name} label in ${repository}`);\n  }\n}\n\nreturn { labelsByRepo };"
+        "jsCode": "const repositories = $('Get label repositories').all();\nconst responses = $input.all();\nconst labelsByRepo = {};\n\nif (responses.length !== repositories.length) {\n  throw new Error(`Expected ${repositories.length} repository label responses, got ${responses.length}`);\n}\n\nfor (let index = 0; index < responses.length; index++) {\n  const repository = repositories[index].json.full_name;\n  const response = responses[index].json.labels_json;\n  const labels = typeof response === 'string' ? JSON.parse(response) : response;\n  if (!Array.isArray(labels)) throw new Error(`Labels response for ${repository} is not an array`);\n  labelsByRepo[repository] = {};\n  for (const label of labels) {\n    if (label.name.startsWith('ai/')) labelsByRepo[repository][label.name] = label.id;\n  }\n}\n\nfor (const [repository, labels] of Object.entries(labelsByRepo)) {\n  for (const name of ['ai/ready', 'ai/in-progress', 'ai/needs-human', 'ai/review']) {\n    if (labels[name] === undefined) throw new Error(`Missing ${name} label in ${repository}`);\n  }\n}\n\nreturn { labelsByRepo };"
       },
       "id": "0735ef66-98d9-4640-afa4-dba6717a5853",
       "name": "Classify labels",
