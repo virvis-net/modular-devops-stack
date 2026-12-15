@@ -71,16 +71,19 @@ of the issue prompt:
 - `agent-tools/agent/reset.sh` and the framework hooks reset or prepare
   application-specific environments.
 - `agent-tools/agent/create-pr.sh` creates a pull request through the approved
-  Gitea integration.
-- `agent-tools/agent/comment-stop.sh` reports stopped work on the issue.
-- `agent-tools/ci/ci-status.sh` and `ci-details.sh` read Woodpecker status for
-  the current or a specified commit.
+  Gitea integration; it takes the repository's `owner/name` as its first
+  argument.
+- `agent-tools/agent/comment-stop.sh` reports stopped work on the issue and
+  also takes the repository's `owner/name` first.
+- `agent-tools/ci/ci-status.sh` takes the repository's `owner/name` first and
+  reads Gitea status for the current or a specified commit. `ci-details.sh`
+  reads the corresponding Woodpecker pipeline.
 - `agent-tools/dev/run.sh` executes the supported language tools inside the
   development environment.
 
 The reusable workflow prompt lives in
-[`prompts/ai-engineer.md`](../../../../orchestration/provider/n8n/prompts/ai-engineer.md),
-while framework-specific command rules live under
-[`prompts/stacks/`](../../../../orchestration/provider/n8n/prompts/stacks/).
-Edit those prompt files and the JSON resources above before rerunning the
-AI Engineering launcher.
+[`prompts/ai-engineer.md`](../../../../orchestration/provider/n8n/prompts/ai-engineer.md).
+Each app template carries its framework-specific command rules in
+`docs/prompt/ai-engineer.md` and design guidance in `docs/architecture/`.
+Edit those files and the JSON resources above before rerunning the AI
+Engineering launcher.

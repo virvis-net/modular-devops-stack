@@ -1,9 +1,15 @@
 #!/usr/bin/env bash
-# usage: [CI_EVENT=push|pr] ci-status.sh [sha] [max_polls]   (defaults: push, HEAD, 20 polls x 15s)
+# usage: [CI_EVENT=push|pr] ci-status.sh <repository-full-name> [sha] [max_polls]   (defaults: push, HEAD, 20 polls x 15s)
 set -u
-SHA="${1:-$(git -C ${WORKSPACE_DIRECTORY}/app rev-parse HEAD)}"; MAX="${2:-20}"
+REPOSITORY="${1:?usage: ci-status.sh <repository-full-name> [sha] [max_polls]}"
+SHA="${2:-$(git -C "$WORKSPACE_DIRECTORY/app" rev-parse HEAD)}"; MAX="${3:-20}"
+if [[ "$REPOSITORY" != */* || "$REPOSITORY" == */*/* ]]; then
+  echo "repository must be owner/name: $REPOSITORY" >&2
+  exit 2
+fi
 PREFIX="ci/woodpecker/${CI_EVENT:-push}/"
-URL="$GITEA_API_URL/repos/$GITEA_OWNER/$GITEA_REPOSITORY/commits/$SHA/status"
+: "${GITEA_API_URL:?}" "${GITEA_ACCESS_TOKEN:?}"
+URL="$GITEA_API_URL/repos/$REPOSITORY/commits/$SHA/status"
 F='[.statuses[]? | select(.context|startswith($P)) | {context, status:(.status // .state), description, target_url}]'
 for i in $(seq 1 "$MAX"); do
   R=$(curl -fsS -H "Authorization: Bearer $GITEA_ACCESS_TOKEN" "$URL") || { echo "CI_STATUS=unavailable (Gitea request failed)"; exit 2; }

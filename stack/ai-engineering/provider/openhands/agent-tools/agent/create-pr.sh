@@ -1,15 +1,20 @@
 #!/usr/bin/env bash
 # Create and verify the pull request.
-# Usage: bash /opt/agent/create-pr.sh <issue-number> <branch> <issue-title> "<CI result>"
+# Usage: bash /opt/agent/create-pr.sh <repository-full-name> <issue-number> <branch> <issue-title> "<CI result>"
 set -euo pipefail
 
-ISSUE_NUMBER="${1:?usage: create-pr.sh <issue-number> <branch> <title> <ci-result>}"
-BRANCH="${2:?missing branch}"
-TITLE="${3:?missing title}"
-CI_RESULT="${4:?missing CI result}"
+REPOSITORY="${1:?usage: create-pr.sh <repository-full-name> <issue-number> <branch> <title> <ci-result>}"
+ISSUE_NUMBER="${2:?missing issue number}"
+BRANCH="${3:?missing branch}"
+TITLE="${4:?missing title}"
+CI_RESULT="${5:?missing CI result}"
 
-: "${GITEA_API_URL:?}" "${GITEA_OWNER:?}" "${GITEA_REPOSITORY:?}" "${GITEA_ACCESS_TOKEN:?}"
-API="$GITEA_API_URL/repos/$GITEA_OWNER/$GITEA_REPOSITORY"
+: "${GITEA_API_URL:?}" "${GITEA_ACCESS_TOKEN:?}"
+if [[ "$REPOSITORY" != */* || "$REPOSITORY" == */*/* ]]; then
+  echo "repository must be owner/name: $REPOSITORY" >&2
+  exit 2
+fi
+API="$GITEA_API_URL/repos/$REPOSITORY"
 
 CREATED="$(
   jq -n \
