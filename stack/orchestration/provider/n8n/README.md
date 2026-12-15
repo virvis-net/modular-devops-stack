@@ -50,23 +50,24 @@ Set these values in `.env` before startup:
   workspaces, conversations, and to start coding conversations.
 
 The scheduler derives repository names from open issues and fetches each
-repository's label IDs at runtime. The Compose service receives
-`STACK_APP`, and Ollama/OpenHands connection settings
-as environment variables.
+repository's label IDs at runtime. The Compose service receives Ollama and
+OpenHands connection settings as environment variables.
 
 ## Prompts and agent behavior
 
-The prompt sent to OpenHands is assembled from:
+The generic prompt sent to OpenHands:
 
-- `prompts/ai-engineer.md`: general coding, Git, CI, pull-request, reporting,
-  and stop rules.
-- `prompts/stacks/<app>.md`: stack-specific test, formatter, generator, and
-  dependency rules. `STACK_APP` selects the matching file.
+- `prompts/ai-engineer.md`: provides general coding, Git, CI, pull-request,
+  reporting, and stop rules, and directs the agent to read application guidance
+  in `docs/prompt/` and relevant architecture blueprints in
+  `docs/architecture/` from the issue's repository workspace.
+
+Each app template supplies `docs/prompt/ai-engineer.md` with stack-specific
+test, formatter, generator, dependency, and code-location rules.
 
 Placeholders such as the issue number, title, body, and branch name are
-rendered by the issue-scheduler workflow. The general prompt is separate from
-the application prompt on purpose: shared automation rules remain stable while
-framework-specific commands can evolve independently.
+rendered by the issue-scheduler workflow. Stack-specific guidance lives with
+its app template, so the orchestrator does not need a stack selector.
 
 The prompt directs the agent to use the scripts mounted into OpenHands:
 
@@ -84,8 +85,9 @@ changes:
 - add or rename labels in `labels/`;
 - add a workflow JSON file under `workflows/`;
 - add a `*.schema.json` file under `datatables/` for a new table;
-- adjust prompt rules in `prompts/ai-engineer.md`; or
-- add or update a file under `prompts/stacks/`.
+- adjust shared prompt rules in `prompts/ai-engineer.md`; or
+- update `docs/prompt/ai-engineer.md` or architecture blueprints in an app
+  template.
 
 After changing resources, rerun `./scripts/ai-engineering.sh up`. Workflows are
 adopted and updated by name. Existing data tables are not altered by the

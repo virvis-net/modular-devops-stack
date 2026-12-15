@@ -84,9 +84,9 @@ cp .env.example .env
 
 In `.env`, set `GITEA_ADMIN_PASSWORD`. The default admin user is `mds-admin`,
 and `GITEA_ORG` follows that username. During first-run setup, choose the app
-template from the prompt; `STACK_APP` sets the prompt's default (Go unless
-changed). Keep the default ports if they are available; change only a port that
-conflicts with another service on your host.
+template from the prompt; `STACK_APP` sets the setup selection default (Go
+unless changed). Keep the default ports if they are available; change only a
+port that conflicts with another service on your host.
 
 Start the setup script:
 
