@@ -2,10 +2,16 @@
   "name": "mds-agent",
   "agent_kind": "openhands",
   "llm_profile_ref": "qwen4.0",
-  "public_skills": [],
+  "public_skills": [
+    "iterate",
+    "ticket-to-code-change"
+  ],
   "condenser": {
     "max_size": 120,
     "max_tokens": 24000,
-    "keep_first": 12
+    "keep_first": 24
+  },
+  "verification": {
+    "critic_enabled": true
   }
 }
