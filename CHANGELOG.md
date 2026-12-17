@@ -8,6 +8,8 @@
   guidance for Go, Laravel, and Vue projects.
 - Improved AI service bootstrapping and devcontainer setup, including model
   profile updates and configurable Qwen model definitions.
+- Bootstrapped issue webhooks for every visible `app` repository and added
+  immediate queue comments when issues receive the `ai/ready` label.
 - Added a Go API architecture blueprint and frontend exercises for evaluating
   AI-assisted changes.
 - Updated project framing and documentation for the current multi-stack AI

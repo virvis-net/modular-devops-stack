@@ -112,7 +112,7 @@ up() {
       rm --stop --force model-host
   fi
 
-  compose up -d
+  compose up -d --build
 
   if [[ "$OLLAMA_PROVIDER" == container ]]; then
     wait_for_model_host

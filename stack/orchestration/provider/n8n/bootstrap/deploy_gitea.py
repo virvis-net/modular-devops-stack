@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bootstrap the Gitea labels used by the n8n AI workflow.
+"""Bootstrap Gitea labels and issue webhooks for the n8n AI workflow.
 
 Same conventions as the n8n and OpenHands bootstraps: wait for the API,
 apply resources by name (adopting existing ones, never deleting), verify.
@@ -23,6 +23,8 @@ import requests
 GITEA_URL = os.getenv("GITEA_URL", "http://scm:3000").rstrip("/")
 GITEA_API_TOKEN = os.environ["GITEA_API_TOKEN"]
 LABEL_DIR = "/assets/labels"
+WEBHOOK_NAME = "AI Engineering issue notifications"
+WEBHOOK_URL = "http://orchestration:5678/webhook/gitea"
 
 # Used only when a label is created and its file entry has no colour
 DEFAULT_COLOR = "ededed"
@@ -53,6 +55,10 @@ def api(method, path, payload=None, params=None):
 
 def labels_path(repository):
     return f"/api/v1/repos/{repository['full_name']}/labels"
+
+
+def hooks_path(repository):
+    return f"/api/v1/repos/{repository['full_name']}/hooks"
 
 
 def get_all(path):
@@ -257,6 +263,94 @@ def verify(desired_labels, repository):
     print(f"All checks passed for {repository['full_name']}")
 
 
+def webhook_payload():
+    return {
+        "active": True,
+        "config": {
+            "content_type": "json",
+            "url": WEBHOOK_URL,
+        },
+        "events": ["issues"],
+        "name": WEBHOOK_NAME,
+        "type": "gitea",
+    }
+
+
+def ensure_webhook(repository):
+    payload = webhook_payload()
+    hooks = get_all(hooks_path(repository))
+    existing = [
+        hook for hook in hooks
+        if hook.get("name") == WEBHOOK_NAME
+    ]
+    endpoint_matches = [
+        hook for hook in hooks
+        if hook.get("type") == "gitea"
+        and (hook.get("config") or {}).get("url") == WEBHOOK_URL
+    ]
+
+    if len(existing) > 1:
+        raise RuntimeError(
+            f"Multiple '{WEBHOOK_NAME}' webhooks found in "
+            f"{repository['full_name']}; remove duplicates before retrying"
+        )
+
+    if existing:
+        hook = existing[0]
+        if hook.get("type") != "gitea":
+            raise RuntimeError(
+                f"'{WEBHOOK_NAME}' in {repository['full_name']} is not a Gitea webhook"
+            )
+    elif len(endpoint_matches) > 1:
+        raise RuntimeError(
+            f"Multiple Gitea webhooks target {WEBHOOK_URL} in "
+            f"{repository['full_name']}; remove duplicates before retrying"
+        )
+    elif endpoint_matches:
+        hook = endpoint_matches[0]
+    else:
+        hook = api("POST", hooks_path(repository), payload)
+        print(f"Created issue webhook: {repository['full_name']}")
+        return hook["id"]
+
+    api("PATCH", f"{hooks_path(repository)}/{hook['id']}", payload)
+    if hook.get("name") == WEBHOOK_NAME:
+        print(f"Updated issue webhook: {repository['full_name']}")
+    else:
+        print(f"Adopted and updated issue webhook: {repository['full_name']}")
+    return hook["id"]
+
+
+def verify_webhook(repository, webhook_id):
+    hooks = get_all(hooks_path(repository))
+    matches = [hook for hook in hooks if hook.get("id") == webhook_id]
+    if len(matches) != 1:
+        raise RuntimeError(
+            f"Expected webhook {webhook_id} in {repository['full_name']}, "
+            f"found {len(matches)}"
+        )
+
+    hook = matches[0]
+    config = hook.get("config") or {}
+    problems = []
+    if hook.get("type") != "gitea":
+        problems.append("type is not gitea")
+    if hook.get("active") is not True:
+        problems.append("webhook is inactive")
+    if "issues" not in hook.get("events", []):
+        problems.append("issues event is not enabled")
+    if config.get("url") != WEBHOOK_URL:
+        problems.append(f"URL is not {WEBHOOK_URL}")
+    if config.get("content_type") != "json":
+        problems.append("content type is not JSON")
+    if problems:
+        raise RuntimeError(
+            f"Webhook verification failed for {repository['full_name']}: "
+            + "; ".join(problems)
+        )
+    print(f"Verified issue webhook: {repository['full_name']}")
+
+
 def main():
     wait_for_gitea()
 
@@ -277,6 +371,8 @@ def main():
             ensure_label(desired, existing, repository)
 
         verify(desired_labels, repository)
+        webhook_id = ensure_webhook(repository)
+        verify_webhook(repository, webhook_id)
 
     print("\nBootstrap complete")
 

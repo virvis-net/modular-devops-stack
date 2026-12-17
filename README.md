@@ -504,12 +504,13 @@ The optional AI Engineering setup watches Gitea issues, starts an OpenHands codi
 
 Before starting, generate or retrieve these values:
 
-- a Gitea API token for issue and repository operations;
+- a Gitea API token for an account with the **Administrator** role on every
+  app repository, so bootstrap can manage its labels and webhook;
 - an OpenHands API key for n8n and the OpenHands bootstrap;
 - a Woodpecker API token for CI status checks by the coding agent; and
 - an n8n API key for the n8n bootstrap.
 
-Add the values to `.env` as `GITEA_API_TOKEN`, `OPENHANDS_API_KEY`, `OPENHANDS_WOODPECKER_TOKEN`, and `N8N_API_KEY`. `N8N_GITEA_TOKEN` and `N8N_OPENHANDS_TOKEN` can use the Gitea and OpenHands values respectively. Use dedicated, least-privileged accounts and tokens where possible. The containerised Ollama provider is selected by `OLLAMA_PROVIDER=container`; native Ollama remains available with `OLLAMA_PROVIDER=native`.
+Add the values to `.env` as `GITEA_API_TOKEN`, `OPENHANDS_API_KEY`, `OPENHANDS_WOODPECKER_TOKEN`, and `N8N_API_KEY`. `N8N_GITEA_TOKEN` and `N8N_OPENHANDS_TOKEN` can use the Gitea and OpenHands values respectively. Use dedicated accounts and tokens with the required repository roles. The containerised Ollama provider is selected by `OLLAMA_PROVIDER=container`; native Ollama remains available with `OLLAMA_PROVIDER=native`.
 
 Build and start the AI Engineering services:
 
@@ -519,7 +520,7 @@ Build and start the AI Engineering services:
 
 The script starts OpenHands and n8n, pulls the configured Ollama model when needed, and waits for the model host and writable workspace. The one-shot bootstrap jobs run asynchronously and may still be running when the command returns. Check `./scripts/ai-engineering.sh logs` for successful bootstrap completion before submitting work. OpenHands is available at [http://localhost:8001/canvas](http://localhost:8001/canvas) (replace the port with `OPENHANDS_PORT` if you changed it) and n8n at [http://localhost:5678](http://localhost:5678) (replace the port with `N8N_PORT` if you changed it).
 
-To submit work, create or edit an issue in Gitea with clear, specific instructions and assign the `ai/ready` label. The scheduler checks open issues every minute and processes the oldest queued issue when no AI job is already in progress. It changes the issue labels to `ai/in-progress`, `ai/review`, or `ai/needs-human` as the work progresses. A successful agent run pushes a branch and opens a pull request; human review and merge are still required.
+To submit work, create or edit an issue in Gitea with clear, specific instructions and assign the `ai/ready` label. A Gitea webhook posts an immediate queue comment; the scheduler polls open issues every minute and processes the oldest queued issue when no AI job is already in progress. It changes the issue labels to `ai/in-progress`, `ai/review`, or `ai/needs-human` as the work progresses. A successful agent run pushes a branch and opens a pull request; human review and merge are still required.
 
 Stop the AI services without deleting their data:
 

@@ -11,8 +11,8 @@ The orchestration provider bootstraps three kinds of resources:
 
 - `labels/ai.json` defines the exclusive `ai/*` labels used to advertise and
   claim work.
-- `workflows/issue-submitted.json` receives Gitea webhook events and is ready
-  to add immediate queue comments when an issue receives `ai/ready`.
+- `workflows/issue-submitted.json` adds an immediate queue comment when an
+  issue receives `ai/ready`.
 - `workflows/issue-scheduler.json` polls open issues once per minute, allows
   only one issue to be in progress, starts the next issue in queue order, and
   updates labels and issue comments as the conversation progresses.
@@ -35,19 +35,27 @@ the corresponding state instead of accumulating states.
 `bootstrap/run.sh` runs both bootstrap programs after n8n starts:
 
 - `deploy_gitea.py` finds every visible Gitea repository named `app`, creates
-  or updates the AI labels in each repository, and never deletes unrelated
-  labels.
+  or updates the AI labels and the `AI Engineering issue notifications`
+  webhook in each repository. It adopts an existing Gitea hook already
+  targeting the n8n endpoint, and never deletes unrelated labels or hooks.
 - `deploy_n8n.py` waits for the n8n API, creates missing data tables, deploys
   workflows by name, remaps workflow data-table references to current table
   IDs, and activates workflows when `N8N_ACTIVATE_WORKFLOWS=true`.
 
 Set these values in `.env` before startup:
 
+- `GITEA_API_TOKEN`: token for an account with the **Administrator** role on
+  each `app` repository, which is required to manage its labels and webhook.
 - `N8N_API_KEY`: API key used by the n8n bootstrap.
 - `N8N_GITEA_TOKEN`: Gitea token used by n8n to read issues and labels and to
   leave comments.
 - `N8N_OPENHANDS_TOKEN`: OpenHands session API key used to inspect profiles,
   workspaces, conversations, and to start coding conversations.
+Gitea sends issue events to `http://orchestration:5678/webhook/gitea` over the
+shared Docker network. Its security allowlist explicitly permits that internal
+destination. The bootstrap enables the `issues` event on every visible `app`
+repository and updates that hook on reruns. The polling scheduler
+continues to process queued issues if an individual webhook delivery fails.
 
 The scheduler derives repository names from open issues and fetches each
 repository's label IDs at runtime. The Compose service receives Ollama and
