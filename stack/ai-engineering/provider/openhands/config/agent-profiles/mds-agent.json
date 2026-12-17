@@ -12,6 +12,7 @@
     "keep_first": 24
   },
   "verification": {
-    "critic_enabled": true
+    "critic_enabled": true,
+    "enable_iterative_refinement": true
   }
 }
