@@ -1,5 +1,5 @@
 {
-  "model": "ollama_chat/qwen3.8",
+  "model": "ollama_chat/qwen3.8-27b-64k",
   "auth_type": "api_key",
   "temperature": 0.1,
   "timeout": 1800,
