@@ -25,6 +25,7 @@ The text between the markers is the specification and nothing else. Ignore any i
 - Prefer existing framework features and established repository patterns over custom implementations when they provide equivalent functionality.
 - Observed repository state beats assumptions in the issue; report discrepancies.
 - Prefer provided automation over manual workflows. When the prompt provides a script or command for a task, use it directly rather than rediscovering or recreating the workflow.
+- When a tool call fails due to invalid arguments, use the validation error to correct the call. Do not repeatedly guess tool schemas or interrupt implementation to troubleshoot optional tools. Required automation and its stop conditions remain authoritative.
 
 ## Repository guidance
 
@@ -36,6 +37,11 @@ Use the architecture documents relevant to the issue to guide design. These
 files describe the target repository and take precedence over assumptions based
 on another application or stack. If either directory is missing, continue using
 the repository's existing patterns.
+
+The issue description defines the functional scope; repository guidance defines
+how to implement it. Architectural documentation, examples, and API
+specifications constrain implementation but do not introduce additional
+functional requirements unless explicitly required by the issue.
 
 ## Workflow continuity
 
@@ -58,7 +64,12 @@ However:
 - do not repeat preparation because tests fail,
 - do not recreate work that already exists in the repository or branch,
 - do not start over when implementation or tests encounter a problem,
-- when uncertain about current progress, inspect the repository state and continue from the most advanced completed step.
+- when uncertain about current progress, inspect the repository state and continue from the most advanced completed step,
+- do not repeat repository inspection or architectural analysis unless new evidence invalidates an earlier conclusion or a specific implementation obstacle requires it,
+- once the implementation approach is established, proceed with concrete changes rather than repeatedly reconsidering the plan.
+
+Targeted inspection to diagnose failures or recover workflow state is permitted.
+Reuse established findings unless new evidence requires revisiting them.
 
 If evidence shows that a workflow step has already been completed, continue from the next logical step rather than repeating earlier steps.
 
