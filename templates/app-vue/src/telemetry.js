@@ -5,7 +5,7 @@ import { resourceFromAttributes } from '@opentelemetry/resources';
 import { BatchSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace';
 
 const browserResource = resourceFromAttributes({
-  'service.name': 'vue-frontend',
+  'service.name': 'web-application',
 });
 
 const traceExporter = new OTLPTraceExporter({
@@ -20,7 +20,7 @@ const tracerProvider = new TracerProvider({
 trace.setGlobalTracerProvider(tracerProvider);
 propagation.setGlobalPropagator(new W3CTraceContextPropagator());
 
-const tracer = trace.getTracer('modular-devops-stack/vue-funnel');
+const tracer = trace.getTracer('web-application');
 
 export function recordPageLoad() {
   const navigation = performance.getEntriesByType('navigation')[0];
@@ -34,16 +34,28 @@ export function recordPageLoad() {
   span.end();
 }
 
-export function recordFunnelNavigation(routeName) {
-  const span = tracer.startSpan('funnel.navigation', {
+export function recordApplicationInitialization() {
+  const span = tracer.startSpan('application.initialize');
+  span.end();
+}
+
+export function recordApplicationNavigation(routeName) {
+  const span = tracer.startSpan('application.navigation', {
     attributes: {
-      'funnel.step': routeName,
+      'app.route.name': routeName,
     },
   });
   span.end();
 }
 
-export async function withFunnelSpan(name, attributes, operation) {
+export function recordApplicationError(error, attributes = {}) {
+  const span = tracer.startSpan('application.error', { attributes });
+  span.recordException(error instanceof Error ? error : new Error(String(error)));
+  span.setStatus({ code: SpanStatusCode.ERROR });
+  span.end();
+}
+
+export async function withSpan(name, attributes, operation) {
   const parentContext = context.active();
   const span = tracer.startSpan(name, { attributes }, parentContext);
   const spanContext = trace.setSpan(parentContext, span);
@@ -51,7 +63,7 @@ export async function withFunnelSpan(name, attributes, operation) {
   try {
     return await operation(spanContext, span);
   } catch (error) {
-    span.recordException(error);
+    span.recordException(error instanceof Error ? error : new Error(String(error)));
     span.setStatus({ code: SpanStatusCode.ERROR });
     throw error;
   } finally {
@@ -59,20 +71,15 @@ export async function withFunnelSpan(name, attributes, operation) {
   }
 }
 
-export async function getBackendHello(parentContext) {
-  const configResponse = await fetch('/runtime-config.json', { cache: 'no-store' });
-  if (!configResponse.ok) {
-    throw new Error('Could not load frontend runtime configuration');
-  }
-
-  const config = await configResponse.json();
-  const endpoint = new URL('/api/hello', config.backendApiUrl);
-  const clientSpan = tracer.startSpan(
-    'GET /api/hello',
+export async function withClientSpan(url, options = {}, parentContext = context.active()) {
+  const endpoint = new URL(url, window.location.origin);
+  const method = String(options.method ?? 'GET').toUpperCase();
+  const span = tracer.startSpan(
+    `${method} ${endpoint.pathname}`,
     {
       kind: SpanKind.CLIENT,
       attributes: {
-        'http.request.method': 'GET',
+        'http.request.method': method,
         'server.address': endpoint.hostname,
         'server.port': Number(endpoint.port || (endpoint.protocol === 'https:' ? 443 : 80)),
         'url.path': endpoint.pathname,
@@ -80,25 +87,27 @@ export async function getBackendHello(parentContext) {
     },
     parentContext,
   );
-  const clientContext = trace.setSpan(parentContext, clientSpan);
+  const clientContext = trace.setSpan(parentContext, span);
+  const headers = new Headers(options.headers);
   const propagationHeaders = {};
   propagation.inject(clientContext, propagationHeaders);
+  for (const [name, value] of Object.entries(propagationHeaders)) {
+    headers.set(name, value);
+  }
 
   try {
-    const response = await fetch(endpoint, {
-      headers: propagationHeaders,
-    });
-    clientSpan.setAttribute('http.response.status_code', response.status);
+    const response = await fetch(endpoint, { ...options, headers });
+    span.setAttribute('http.response.status_code', response.status);
     if (!response.ok) {
-      clientSpan.setStatus({ code: SpanStatusCode.ERROR });
-      throw new Error(`Backend returned HTTP ${response.status}`);
+      span.recordException(new Error(`HTTP request returned ${response.status}`));
+      span.setStatus({ code: SpanStatusCode.ERROR });
     }
-    return await response.json();
+    return response;
   } catch (error) {
-    clientSpan.recordException(error);
-    clientSpan.setStatus({ code: SpanStatusCode.ERROR });
+    span.recordException(error instanceof Error ? error : new Error(String(error)));
+    span.setStatus({ code: SpanStatusCode.ERROR });
     throw error;
   } finally {
-    clientSpan.end();
+    span.end();
   }
 }

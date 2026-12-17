@@ -462,7 +462,11 @@ request. Prometheus collects app, cluster, node, ingress, and Collector
 metrics; emitted app logs and Kubernetes events go to Loki, while traces go to
 Tempo. Grafana connects these signals so requests can be investigated across
 metrics, logs, and traces. The Vue template adds browser spans through its
-local Collector and can be paired with a Laravel API in another stack.
+local Collector and can be paired with a Laravel API in another stack. When
+adapting the Vue template, replace example screens and workflows as needed
+while preserving its shared platform integrations. Its [web application
+blueprint](templates/app-vue/docs/architecture/web-blueprint.md) documents
+the architecture and conventions.
 
 After rendering the provider into GitOps and allowing Flux to reconcile:
 
@@ -847,6 +851,11 @@ This exercise is particularly useful because it requires the agent to understand
 #### Frontend example exercises
 
 The following issues can be created in the Vue application repository to evaluate AI-assisted development workflows. They intentionally increase in complexity and exercise different aspects of the repository.
+
+Follow the [Vue web application blueprint](templates/app-vue/docs/architecture/web-blueprint.md)
+when implementing frontend exercises. Workflow screens are examples and may
+be replaced; preserve the template's API configuration, telemetry, trace
+propagation, and deployment integrations.
 
 **Easy: Application version in footer**
 

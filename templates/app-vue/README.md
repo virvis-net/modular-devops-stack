@@ -5,6 +5,14 @@ and its Woodpecker build pipeline. Select it with
 `./scripts/copy-templates.sh vue`. It is intended to run in a frontend stack
 separate from a Laravel API stack.
 
+The funnel screens and `/api/hello` request are example application code and
+can be replaced with project functionality. Keep the reusable platform pieces
+when doing so: browser OpenTelemetry setup and trace propagation, runtime API
+configuration, the API service pattern, the same-origin telemetry relay, and
+the deployment health and metrics endpoints. See the [web application
+blueprint](docs/architecture/web-blueprint.md) for structure and development
+conventions.
+
 ## What the demo does
 
 The three-step UI records browser page-load and funnel-navigation spans. On

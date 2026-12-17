@@ -1,6 +1,7 @@
 <script setup>
 import { ref } from 'vue';
-import { getBackendHello, withFunnelSpan } from '../telemetry.js';
+import { apiRequest } from '../services/api.js';
+import { withSpan } from '../telemetry.js';
 
 const loading = ref(false);
 const result = ref('');
@@ -12,11 +13,11 @@ async function sendDemoRequest() {
   error.value = '';
 
   try {
-    await withFunnelSpan(
-      'funnel.submit_demo',
-      { 'funnel.step': 'complete' },
+    await withSpan(
+      'application.request',
+      { 'app.action.name': 'submit_request' },
       async (parentContext) => {
-        const response = await getBackendHello(parentContext);
+        const response = await apiRequest('/api/hello', {}, parentContext);
         result.value = response.message;
       },
     );
