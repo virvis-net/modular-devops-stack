@@ -1,4 +1,9 @@
 {
   "active_profile": "qwen4.0",
-  "active_agent_profile": "mds-agent"
+  "active_agent_profile": "mds-agent",
+  "agent_settings_diff": {
+    "agent_context": {
+      "load_memory": true
+    }
+  }
 }
