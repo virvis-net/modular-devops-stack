@@ -49,6 +49,16 @@ fi
 
 git remote get-url origin >/dev/null 2>&1 || fail "repository has no origin remote" 2
 
+# Give commits from this checkout the configured Gitea identity. Keep it local
+# to the repository so preparing another checkout can use a different identity.
+if [ -n "${GIT_USER_NAME:-}" ] && [ -n "${GIT_USER_EMAIL:-}" ]; then
+  git config user.name "$GIT_USER_NAME"
+  git config user.email "$GIT_USER_EMAIL"
+  ok "configured Git commit identity"
+else
+  warn "GIT_USER_NAME and GIT_USER_EMAIL are unset; commits may lack an identity"
+fi
+
 STATUS="$(git status --short)"
 if [ -n "$STATUS" ]; then
   echo "ERROR: working tree is not clean:" >&2

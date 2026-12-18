@@ -62,6 +62,10 @@ Set `OPENHANDS_API_KEY` to the key that protects OpenHands API calls. Set
 `OLLAMA_PROVIDER=container` or `OLLAMA_PROVIDER=native` to select the matching
 provider connection. Set `OPENHANDS_GITEA_TOKEN` and
 `OPENHANDS_WOODPECKER_TOKEN` for repository operations and CI status checks.
+Set `OPENHANDS_GIT_USER` and `OPENHANDS_GIT_EMAIL` to choose the Git commit
+identity used by OpenHands. They default to `GITEA_ADMIN_USER` and
+`GITEA_ADMIN_EMAIL`, respectively. `prepare.sh` applies this identity to each
+checkout before creating the issue branch.
 
 ## Agent helper scripts
 
