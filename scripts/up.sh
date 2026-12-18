@@ -404,7 +404,11 @@ if ! k3d cluster list "$K3D_CLUSTER_NAME" >/dev/null 2>&1; then
   k3d cluster create --config ./stack/cluster/provider/k3d/cluster.yaml
 else
   info "Starting k3d cluster \"$K3D_CLUSTER_NAME\"..."
-  k3d cluster start "$K3D_CLUSTER_NAME"
+  # k3d v5.9.0 can time out waiting for its CoreDNS log marker after the
+  # nodes are ready. Keep that wait bounded and verify readiness below.
+  if ! k3d cluster start --timeout 15s "$K3D_CLUSTER_NAME"; then
+    info "k3d post-start preparation did not complete; checking node readiness..."
+  fi
 fi
 
 kubectl config use-context "k3d-${K3D_CLUSTER_NAME}" >/dev/null
