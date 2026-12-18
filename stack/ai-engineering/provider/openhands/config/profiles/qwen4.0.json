@@ -6,6 +6,5 @@
   "stream_idle_timeout": 1800,
   "max_output_tokens": 4096,
   "reasoning_effort": "low",
-  "native_tool_calling": true,
-  "force_string_serializer": true
+  "native_tool_calling": false
 }
