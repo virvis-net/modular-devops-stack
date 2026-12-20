@@ -1,17 +1,19 @@
 # Modular DevOps Stack
 
-A local-first lab for learning, experimenting with, and composing a complete
-DevOps system. It combines source control, CI, container delivery, runtime
-platforms, GitOps, ingress, observability, and AI-assisted engineering.
+A local-first AI engineering platform for building, delivering, and observing
+applications across composable stacks. It combines source control, CI, container
+delivery, Kubernetes, GitOps, ingress, observability, and issue-driven AI coding
+workflows.
 
 ## Overview
 
-Modular DevOps Stack is a local-first **skeleton for simulating a complete
-DevOps system**. It provides a working example of how source control, CI,
-container images, Kubernetes, GitOps delivery, ingress, and observability fit
-together. Use it as a learning lab or as a starting point, for replacing or
-extending components. It is not meant as a production-ready,
-provider-independent platform.
+Modular DevOps Stack is a local-first **platform for AI-assisted software
+engineering**, built on a composable DevOps foundation. It brings together
+source control, CI, container delivery, Kubernetes, GitOps, ingress, and
+observability, with Go, Laravel, and Vue application stacks and an optional
+issue-to-pull-request workflow. Use it to learn, experiment, and extend the
+systems that support AI-assisted development. It is not a turnkey,
+provider-independent production platform.
 
 The current example is built from Gitea, Woodpecker CI, a local Docker
 registry, k3d, Flux, ingress-nginx, and a Kubernetes observability stack. The
@@ -25,14 +27,34 @@ delivery flow, described in terms of component responsibilities, is:
 4. To promote a validated image, update production's desired configuration to
    use the same digest. The reconciler then applies that image to production.
 
+The observability layer combines telemetry from metrics, logs, and distributed
+traces into a unified view. Grafana integrates Prometheus, Loki, and Tempo,
+allowing developers to follow requests from ingress through application
+services, correlate traces with logs and metrics, and investigate application
+behaviour across multiple services, and even across several stacks when running
+a multi-stack setup, such as tracing a request from a frontend application to a
+backend API and back again.
+
 An optional AI Engineering layer adds n8n issue orchestration, OpenHands coding
 sessions, and Ollama models. Gitea issues with AI labels are queued and
 processed automatically: the coding agent prepares a branch, implements and
-tests the change, checks CI, and opens a pull request for human review.
-Containerized Ollama or a native host Ollama instance can provide the model.
+tests the change, checks CI, and opens a pull request for human review and
+approval. Containerised Ollama or a native host Ollama instance can provide the
+model.
 
-The stack is intentionally small and local. The components and example app
-form an end-to-end path that can be inspected, tested, and adapted.
+The stack is designed for local development and can run multiple application
+stacks side by side. Shared Gitea, Woodpecker, and registry services, plus
+cross-stack telemetry, support workflows that span a frontend and backend.
+Each component and example app can be inspected and adapted independently.
+
+### Key capabilities
+
+- Source control with Gitea
+- CI/CD with Woodpecker
+- GitOps delivery with Flux
+- Local Kubernetes via k3d
+- Observability with Grafana, Prometheus, Loki and Tempo
+- AI Engineering with n8n, OpenHands and Ollama
 
 ## Prerequisites
 
@@ -47,8 +69,23 @@ form an end-to-end path that can be inspected, tested, and adapted.
 A repository setup helper script renders the app and GitOps templates using the
 relevant stack, registry, Gitea SSH, and cluster settings from `.env`.
 
-The CI agent mounts the host Docker socket so pipelines can build images. Only
-activate trusted repositories whose code you control.
+## Security considerations
+
+This project is intended for a trusted development environment. The Woodpecker
+agent mounts the host Docker socket so pipelines can build images, and the
+OpenHands agent mounts it to start repository devcontainers. Code run by either
+agent can control the Docker daemon and may gain broad access to the host. Only
+run repositories and issue tasks you trust; use dedicated, least-privileged
+tokens for the AI workflow.
+
+The OpenHands and n8n Compose port mappings do not specify a host address, so
+Docker may publish those services on all host interfaces. The documented
+`localhost` URLs work on the host, but do not imply that access is limited to
+the host. Bind browser-facing ports to `127.0.0.1` when local-only access is
+intended. Before binding OpenHands this way, route n8n's OpenHands API requests
+through the internal `coding-agent:8000` Compose address; they currently use
+the host gateway and published port. Grafana dashboards and the Mailpit inbox
+also have unauthenticated access, as described in the Observability section.
 
 ## Initial installation
 
@@ -64,11 +101,11 @@ marked **Optional** and are not needed for basic functionality.
 cp .env.example .env
 ```
 
-In `.env`, set `GITEA_ADMIN_USER` to the username you intend to create in
-Gitea. The default `GITEA_ORG` follows this value, so no other account setting
-needs to change when the repositories belong to that user. Keep the default
-ports if they are available; change only a port that conflicts with another
-service on your host.
+In `.env`, set `GITEA_ADMIN_PASSWORD`. The default admin user is `mds-admin`,
+and `GITEA_ORG` follows that username. During first-run setup, choose the app
+template from the prompt; `STACK_APP` sets the setup selection default (Go
+unless changed). Keep the default ports if they are available; change only a
+port that conflicts with another service on your host.
 
 Start the setup script:
 
@@ -76,91 +113,50 @@ Start the setup script:
 ./scripts/up.sh
 ```
 
-On a new installation, the script starts **only Gitea**, generates or reuses
-the Flux SSH deploy key, waits for Gitea to become available, then pauses.
-Leave it running while you complete the next step. The registry, CI providers,
-Kubernetes cluster, and Flux are not started until the initial Gitea and
-GitOps setup is verified.
+On a new installation, `up.sh` starts Gitea and provisions the admin account,
+the `app` and `gitops` repositories, Woodpecker OAuth, and the Flux deploy key
+from `.env` and generated local state. It renders both repositories, pushes the
+initial GitOps files, and continues through provider, cluster, and Flux setup.
+Generated OAuth credentials are written to `.env`, which is ignored by Git and
+restricted to the current user by the setup script.
 
-### 2. Set up Gitea and the repositories
+### 2. Authorize Woodpecker and finish CI setup
 
-#### Gitea setup
+After the first run, open Woodpecker at
+[http://localhost:8000](http://localhost:8000) (replace the port with
+`WOODPECKER_PORT` if you changed it). Sign in through Gitea and authorize the
+Woodpecker application. Create a Woodpecker API token and set
+`WOODPECKER_API_TOKEN` in `.env`. Use the account named by
+`WOODPECKER_ADMIN` so the token can activate the repository and configure its
+trusted setting and secret.
 
-Open Gitea at [http://localhost:3000](http://localhost:3000) (replace the port
-with `GITEA_HTTP_PORT` if you changed it) and complete its initial
-configuration. Leave all the default values unchanged on the first page.
-
-On the second page create the initial Gitea account using the username you set
-under `GITEA_ADMIN_USER` in `.env` and set its password.
-
-Once signed in, create two empty repositories named `app` and `gitops`.
-
-> **Optional:** The default `GITEA_ORG` is the Gitea account named by
-> `GITEA_ADMIN_USER`. If you create the repositories under a different user or
-> organization, set `GITEA_ORG` to that owner in `.env` before rendering.
-
-#### Flux deploy key
-
-Add the public key printed by `up.sh` as a **write-enabled deploy key** on the
-`gitops` repository (Settings > Deploy keys). Make sure to select the checkbox
-granting Write access, Flux bootstrap needs write access to commit its generated
-sync manifests.
-
-#### Configure WoodpeckerCI OAuth
-
-In Gitea, create an OAuth2 application for Woodpecker (Profile menu >
-Settings > Applications > Create a new OAuth2 Application). Use these
-callback URLs (replace port of the first two with `WOODPECKER_POR>` if you
-changed it):
-
-```text
-http://localhost:8000/authorize
-http://host.docker.internal:8000/authorize
-http://ci-server:8000/authorize
-```
-
-The `ci-server:8000` URL uses Woodpecker's fixed internal container port; it
-does not change when you change the host port.
-
-Copy the generated client ID and secret into `GITEA_CLIENT` and `GITEA_SECRET`
-in `.env`. Make sure `GITEA_ADMIN_USER` is set to the username you used when
-setting up Gitea, so Woodpecker grants that account server-admin privileges.
-
-> **Optional:** Add your personal SSH key to Gitea so you won't be asked for
-> the username and password when you push or pull the repos.
-
-#### Clone repositories
-
-Use the `workspace/` directory for local clones of the `app` and `gitops`
-repositories. From the project root, load the environment variables and clone
-the repositories. The `copy-templates.sh` command selects the default Go
-template and renders both repositories.
+Rerun the setup script:
 
 ```sh
-source .env
-git clone "http://localhost:${GITEA_HTTP_PORT}/${GITEA_ORG}/app.git" workspace/app
-git clone "http://localhost:${GITEA_HTTP_PORT}/${GITEA_ORG}/gitops.git" workspace/gitops
-./scripts/copy-templates.sh
+./scripts/up.sh
 ```
 
-#### Optional: use SSH for host-side clones
+The script activates `<GITEA_ORG>/app`, adds the Flux private key as the
+`GIT_SSH_KEY` repository secret, applies the `WOODPECKER_TRUSTED_VOLUMES`
+setting, and pushes the rendered app repository to start its pipeline. The
+default enables trusted volumes because the sample pipeline mounts the host
+Docker socket. Set `WOODPECKER_TRUSTED_VOLUMES=false` if you do not want that
+access; the sample pipeline will then need adjustment.
 
-Use these clone commands instead if you prefer SSH:
+For `START_LOCAL_PROVIDERS=false`, this checkout uses Gitea, Woodpecker, and
+the registry owned by another checkout. It does not create resources in those
+shared services: create this stack's organization and repositories, add the
+Flux deploy key to `gitops`, and push the initial GitOps files. Repository
+activation, trusted-volume configuration, and the `GIT_SSH_KEY` secret also
+remain manual in this mode.
 
-```sh
-source .env
-git clone "ssh://git@localhost:${GITEA_SSH_PORT}/${GITEA_ORG}/app.git" workspace/app
-git clone "ssh://git@localhost:${GITEA_SSH_PORT}/${GITEA_ORG}/gitops.git" workspace/gitops
-./scripts/copy-templates.sh
-```
-
-The commands above are for a host terminal, where the published Gitea port is
-available on `localhost`.
+With the default storage settings, the first run creates fresh named volumes.
 
 #### Optional: use another app template
 
-The Go template is the default. Choose either Laravel or Vue by passing its
-name:
+The Go template is the default selection. Choose Laravel or Vue at the
+first-run prompt, or set `STACK_APP` in `.env` to make either the default.
+The renderer can also be run manually with a template name:
 
 ```sh
 # Laravel
@@ -196,67 +192,11 @@ files. After a template or `.env` change, rendering overwrites generated files
 without deleting files left by a previous template; review the resulting diff
 before committing.
 
-#### Continue the core setup
+### 3. Verify the default delivery flow
 
-Commit and push the rendered GitOps files. Git may ask for your Gitea credentials:
-
-```sh
-git -C workspace/gitops add .
-git -C workspace/gitops commit -m "Add initial cluster GitOps configuration"
-git -C workspace/gitops push -u origin HEAD:main
-```
-
-Now return to the waiting terminal and press Enter. The script reloads `.env`
-and checks that the OAuth settings are configured and the GitOps branch is
-accessible with the Flux deploy key. If you stopped the script instead,
-rerun `./scripts/up.sh` to resume; it will repeat the setup checks without
-restarting the installation from scratch. With the default storage settings,
-the first run creates fresh named volumes.
-
-After the script completes, check the Gitea commit history: Flux has pushed
-the bootstrap manifests to the configured cluster path using the deploy key
-you added.
-
-Now all that is left is connecting CI and Source Control and we're good to go.
-
-### 3. Enable the CI workflow
-
-Open Woodpecker at [http://localhost:8000](http://localhost:8000) (replace the
-port with `WOODPECKER_PORT` if you changed it) and sign in through Gitea and
-authorise the application.
-
-Now add the `<GITEA_ORG>/app` repository in Woodpecker (+ / Add repository >
-Enable). In the repository settings, enable **Volumes** under **Trusted** and
-save. The example pipeline requires trusted volumes for its Docker socket mount.
-
-> The Trusted option is only shown to Woodpecker server admins. If it is missing,
-> confirm that `GITEA_ADMIN_USER` in `.env` exactly matches the signed-in Gitea
-> username, then restart the stack with `./scripts/up.sh` and reload the
-> settings page.
-
-In the same repository settings, open the Secrets tab and add the contents of
-the Flux private key file (by default
-[`stack/.state/ssh/flux_deploy_key`](./stack/.state/ssh/flux_deploy_key)) as a
-repository secret named `GIT_SSH_KEY`. If `FLUX_PRIVATE_KEY` is set in `.env`,
-use the file at that path instead. Keep the private key secret; do not commit
-it to either repository.
-
-> The setup script sets the key's permissions to `0644` so the Flux bootstrap
-> container can read it. Other users on the host can also read it, so use this
-> setup only on a trusted machine and do not reuse the key for unrelated access.
-
-> **Laravel only:** Before continuing with step 4, create the database secret
-> using the [Laravel database Secret](#laravel-database-secret) instructions.
-
-### 4. Push the app and verify the default delivery flow
-
-Push the rendered app repository to start the end-to-end delivery flow:
-
-```sh
-git -C workspace/app add .
-git -C workspace/app commit -m "Add example app"
-git -C workspace/app push -u origin HEAD:main
-```
+> **Laravel only:** Create the database secret using the
+> [Laravel database Secret](#laravel-database-secret) instructions before the
+> app deployment completes.
 
 The push triggers the CI pipeline, which runs the tests and, on `main`, builds
 and pushes the image to the registry. The pipeline records the new image
@@ -309,8 +249,9 @@ to Mailpit. If an alert remains firing after startup, investigate it.
 
 The default Go stack does not need an application Secret. If you selected the
 Laravel template, create its `app-database` Secret after Flux has created the
-`staging` namespace and before step 4 above. From the framework checkout, the
-helper can generate it without putting credentials in Git.
+`staging` namespace and before verifying the deployment below. From the
+framework checkout, the helper can generate it without putting credentials in
+Git.
 
 ```sh
 source .env
@@ -521,7 +462,11 @@ request. Prometheus collects app, cluster, node, ingress, and Collector
 metrics; emitted app logs and Kubernetes events go to Loki, while traces go to
 Tempo. Grafana connects these signals so requests can be investigated across
 metrics, logs, and traces. The Vue template adds browser spans through its
-local Collector and can be paired with a Laravel API in another stack.
+local Collector and can be paired with a Laravel API in another stack. When
+adapting the Vue template, replace example screens and workflows as needed
+while preserving its shared platform integrations. Its [web application
+blueprint](templates/app-vue/docs/architecture/web-blueprint.md) documents
+the architecture and conventions.
 
 After rendering the provider into GitOps and allowing Flux to reconcile:
 
@@ -559,16 +504,24 @@ backups. Prometheus data uses ephemeral pod storage.
 
 ## AI Engineering
 
-The optional AI Engineering setup watches Gitea issues, starts an OpenHands coding agent through n8n, and runs the model in Ollama. The bootstrap automates the resources needed for the workflow: Gitea labels, n8n workflows and data tables, OpenHands provider connections and profiles, and the application workspace. The n8n prompt also uses dedicated agent scripts for repository preparation, CI checks, pull-request creation, and stopped-work reporting, so the agent can focus on implementing and testing the issue.
+The optional AI Engineering setup watches Gitea issues, starts an OpenHands
+coding agent through n8n, and runs the model in Ollama. Bootstrap jobs
+configure labels and issue webhooks for every visible Gitea repository named
+`app`, n8n workflows and data tables, and OpenHands provider connections,
+profiles, and workspaces. The scheduler resolves each issue's repository, so
+one shared Gitea instance can serve multiple app repositories. Dedicated agent
+scripts handle repository preparation, CI checks, pull-request creation, and
+stopped-work reporting.
 
 Before starting, generate or retrieve these values:
 
-- a Gitea API token for issue and repository operations;
+- a Gitea API token for an account with the **Administrator** role on every
+  app repository, so bootstrap can manage its labels and webhook;
 - an OpenHands API key for n8n and the OpenHands bootstrap;
 - a Woodpecker API token for CI status checks by the coding agent; and
 - an n8n API key for the n8n bootstrap.
 
-Add the values to `.env` as `GITEA_API_TOKEN`, `OPENHANDS_API_KEY`, `OPENHANDS_WOODPECKER_TOKEN`, and `N8N_API_KEY`. `N8N_GITEA_TOKEN` and `N8N_OPENHANDS_TOKEN` can use the Gitea and OpenHands values respectively. Use dedicated, least-privileged accounts and tokens where possible. The containerized Ollama provider is selected by `OLLAMA_PROVIDER=container`; native Ollama remains available with `OLLAMA_PROVIDER=native`.
+Add the values to `.env` as `GITEA_API_TOKEN`, `OPENHANDS_API_KEY`, `OPENHANDS_WOODPECKER_TOKEN`, and `N8N_API_KEY`. `N8N_GITEA_TOKEN` and `N8N_OPENHANDS_TOKEN` can use the Gitea and OpenHands values respectively. Use dedicated accounts and tokens with the required repository roles. The containerised Ollama provider is selected by `OLLAMA_PROVIDER=container`; native Ollama remains available with `OLLAMA_PROVIDER=native`.
 
 Build and start the AI Engineering services:
 
@@ -576,9 +529,26 @@ Build and start the AI Engineering services:
 ./scripts/ai-engineering.sh up
 ```
 
-The script starts OpenHands and n8n, pulls the configured Ollama model when needed, and waits for the bootstraps to finish. OpenHands is available at [http://localhost:8001/canvas](http://localhost:8001/canvas) (replace the port with `OPENHANDS_PORT` if you changed it) and n8n at [http://localhost:5678](http://localhost:5678) (replace the port with `N8N_PORT` if you changed it).
+The script starts OpenHands and n8n, pulls the configured Ollama model when
+needed, and waits for the model host and writable workspace. The one-shot
+bootstrap jobs run asynchronously and may still be running when the command
+returns. Check `./scripts/ai-engineering.sh logs` for successful bootstrap
+completion before submitting work. OpenHands is available at
+[http://localhost:8001/canvas](http://localhost:8001/canvas) (replace the port
+with `OPENHANDS_PORT` if you changed it) and n8n at
+[http://localhost:5678](http://localhost:5678) (replace the port with
+`N8N_PORT` if you changed it).
 
-To submit work, create or edit an issue in Gitea with clear, specific instructions and assign the `ai/ready` label. The scheduler checks open issues every minute and processes the oldest queued issue when no AI job is already in progress. It changes the issue labels to `ai/in-progress`, `ai/review`, or `ai/needs-human` as the work progresses. A successful agent run pushes a branch and opens a pull request; human review and merge are still required.
+To submit work, create or edit an issue in any bootstrapped `app` repository
+with clear, specific instructions and assign the `ai/ready` label. A Gitea
+webhook posts an immediate queue comment; the scheduler polls open issues every
+minute and processes the oldest queued issue when no AI job is already in
+progress. It changes the AI label to `ai/in-progress`, `ai/review`, or
+`ai/needs-human` as work progresses while preserving unrelated issue labels.
+Each attempt gets a fresh repository checkout in its own persistent workspace.
+The agent can refine its implementation iteratively and load its saved memory.
+A successful run pushes a branch and opens a pull request; human review and
+merge are still required.
 
 Stop the AI services without deleting their data:
 
@@ -594,7 +564,7 @@ The bootstrapped resources and extension points are documented with their provid
 
 - [n8n orchestration](stack/orchestration/provider/n8n/README.md): workflows, labels, data-table schema, issue prompt, scheduling, and customization;
 - [OpenHands coding agent](stack/ai-engineering/provider/openhands/README.md): provider connections, profiles, workspace settings, agent tools, and prompt-independent helper scripts;
-- [Ollama model host](stack/model-host/provider/ollama/README.md): containerized and native model hosting;
+- [Ollama model host](stack/model-host/provider/ollama/README.md): containerised and native model hosting;
 - [Gitea source control](stack/source-control/provider/gitea/README.md): repository, account, token, and webhook integration;
 - [Woodpecker CI](stack/ci/provider/woodpecker/README.md): pipeline execution and the CI status helpers used by the agent.
 
@@ -663,19 +633,33 @@ it.
 
 ### Test the AI Engineer
 
-The AI Engineering workflow can be tested by creating issues in the app repository and assigning the `ai/ready` label. The scheduler will automatically pick up the oldest queued issue, start an OpenHands session, and attempt to implement the requested change. Successful runs create a branch and open a pull request for human review.
+The AI Engineering workflow can be exercised by creating issues in any
+bootstrapped app repository and assigning the `ai/ready` label. The scheduler
+automatically picks up the oldest queued issue, starts an OpenHands session,
+and attempts to implement the requested change. Successful runs create a
+branch and open a pull request for human review.
 
-The examples below provide a progression from simple tasks to more challenging implementation work. Create a new Gitea issue, copy the title and description, and add the `ai/ready` label.
+#### Backend example exercises
 
-#### Very easy: Build information endpoint
+The examples below are intended for backend/API templates. They provide a progression from simple tasks to more challenging implementation work. Create a new Gitea issue, copy the title and description, and add the `ai/ready` label.
 
-**Title**
+All API-related exercises should follow the repository conventions documented in:
 
+```text
+docs/architecture/api-blueprint.md
 ```
+
+When implementing new resources, prefer existing repository patterns and Laravel conventions over inventing new architectural approaches.
+
+**Very easy: Build information endpoint**
+
+*Title*
+
+```text
 Add build information endpoint
 ```
 
-**Description**
+*Description*
 
 ```markdown
 Create an endpoint exposing runtime and build information.
@@ -702,21 +686,24 @@ Requirements:
 - Include tests.
 ```
 
-#### Easy: Application settings API
+---
 
-**Title**
+**Easy: Application settings API**
 
-```
+*Title*
+
+```text
 Add application settings API
 ```
 
-**Description**
+*Description*
 
 ```markdown
 Implement a simple application settings API.
 
 Requirements:
 
+- Follow repository conventions documented under `docs/architecture/`.
 - Create a settings table.
 - Add a Setting Eloquent model.
 - Add migration.
@@ -730,31 +717,37 @@ GET /api/settings/{key}
 PUT /api/settings/{key}
 
 A setting contains:
+
 - key
 - value
 - description
 
 Validation:
+
 - key must be unique.
 
 Tests:
+
 - Add feature tests covering all endpoints.
 
 Acceptance Criteria:
+
 - Migration runs successfully.
 - Feature tests pass.
 - API returns JSON responses.
 ```
 
-#### Medium: Create task management API
+---
 
-**Title**
+**Medium: Task management API**
 
-```
+*Title*
+
+```text
 Create task management API
 ```
 
-**Description**
+*Description*
 
 ```markdown
 Create CRUD endpoints for tasks.
@@ -778,6 +771,7 @@ DELETE /api/tasks/{id}
 
 Requirements:
 
+- Follow repository conventions documented under `docs/architecture/`.
 - Migration
 - Model
 - Controller
@@ -791,15 +785,17 @@ Acceptance Criteria:
 - JSON responses.
 ```
 
-#### Hard: Expose failed jobs through the API
+---
 
-**Title**
+**Hard: Expose failed jobs through the API**
 
-```
+*Title*
+
+```text
 Expose failed jobs through the API
 ```
 
-**Description**
+*Description*
 
 ```markdown
 Create API endpoints for inspecting failed jobs.
@@ -811,6 +807,7 @@ GET /api/failed-jobs/{id}
 
 Requirements:
 
+- Follow repository conventions documented under `docs/architecture/`.
 - Return failed Laravel queue jobs.
 - Support pagination.
 - Return JSON resources.
@@ -823,26 +820,30 @@ Acceptance Criteria:
 - Tests pass.
 ```
 
-#### Very hard: Implement API key management
+---
 
-**Title**
+**Very hard: API key management**
 
-```
+*Title*
+
+```text
 Implement API key management
 ```
 
-**Description**
+*Description*
 
 ```markdown
 Create API key management functionality.
 
 Requirements:
 
+- Follow repository conventions documented under `docs/architecture/`.
 - Migration for api_keys table.
 - ApiKey model.
 - Generate random API keys.
 - Hash stored keys.
-- Endpoints:
+
+Endpoints:
 
 POST /api/api-keys
 GET /api/api-keys
@@ -857,12 +858,15 @@ Acceptance Criteria:
 - Tests pass.
 ```
 
-#### Advanced exercise: Laravel Sanctum authentication
+---
+
+**Advanced exercise: Laravel Sanctum authentication**
 
 For a more realistic feature request, create an issue that requires integrating Laravel Sanctum into an existing application rather than implementing a standalone feature from scratch.
 
 A good AI-ready issue should:
 
+- Follow repository conventions documented under `docs/architecture/`.
 - Clearly state that Laravel Sanctum must be installed and configured.
 - Specify one or more API endpoints that require authentication.
 - Define the expected behaviour for authenticated and unauthenticated requests.
@@ -871,6 +875,115 @@ A good AI-ready issue should:
 - Include explicit acceptance criteria and a requirement that the CI pipeline passes.
 
 This exercise is particularly useful because it requires the agent to understand and extend existing framework infrastructure, configure middleware, update tests, and document the resulting authentication workflow.
+
+#### Frontend example exercises
+
+The following issues can be created in the Vue application repository to evaluate AI-assisted development workflows. They intentionally increase in complexity and exercise different aspects of the repository.
+
+Follow the [Vue web application blueprint](templates/app-vue/docs/architecture/web-blueprint.md)
+when implementing frontend exercises. Workflow screens are examples and may
+be replaced; preserve the template's API configuration, telemetry, trace
+propagation, and deployment integrations.
+
+**Easy: Application version in footer**
+
+*Title*
+
+Display application version in footer
+
+*Description*
+
+```markdown
+## Context
+
+Users should be able to identify which version of the application they are currently using.
+
+## Requirements
+
+- Display the version from `package.json` in the application UI.
+- The version should be visible on every page.
+- Use Vue idioms and avoid duplicating version information.
+- Style the version information unobtrusively.
+
+## Acceptance Criteria
+
+- The version displayed matches the value from `package.json`.
+- The version is visible from all routes.
+- Changing the version in `package.json` automatically updates the displayed version.
+- The application builds successfully.
+```
+
+---
+
+**Medium: Current step in page title**
+
+*Title*
+
+Display current workflow step in page title
+
+*Description*
+
+```markdown
+## Context
+
+The application consists of multiple workflow screens.
+
+Users should be able to identify their current location in the workflow, even when the browser tab is not in focus.
+
+## Requirements
+
+- Display the current workflow step in the browser page title.
+- Expected workflow steps:
+  - Start
+  - Details
+  - Complete
+- The page title should update automatically as users navigate through the workflow.
+- Follow repository documentation and Vue architecture guidance.
+
+## Acceptance Criteria
+
+- The browser page title reflects the current workflow step.
+- Navigation updates the title automatically.
+- No page refresh is required.
+- The implementation is integrated with the existing routing structure.
+- The application builds successfully.
+```
+
+---
+
+**Hard: Refactor views to use a shared component**
+
+*Title*
+
+Refactor workflow views to use a shared layout component
+
+*Description*
+
+```markdown
+## Context
+
+The workflow views share common structure and presentation concerns.
+
+To improve maintainability and reduce duplication, extract the shared structure into a reusable component.
+
+## Requirements
+
+- Identify common structure shared by `StartView`, `DetailsView`, and `CompleteView`.
+- Create a reusable layout component.
+- Refactor the workflow views to use the shared component.
+- Preserve existing behaviour and appearance.
+- Avoid unnecessary abstraction.
+- Follow repository architecture guidance.
+
+## Acceptance Criteria
+
+- Common workflow structure exists in a reusable component.
+- Existing functionality is unchanged.
+- Duplicate markup is reduced.
+- The implementation remains easy to understand.
+- The application builds successfully.
+- No build or runtime errors are introduced.
+```
 
 ## Troubleshooting commands
 
@@ -1023,21 +1136,9 @@ must survive container or cluster recreation.
 - Consider running the Python-based setup and Kubernetes helper scripts in a
   container, removing the host Python 3 prerequisite while accounting for the
   additional image, bind mounts, and generated-file ownership.
-- Investigate NPU use in AI Engineering, for example in the planning stage,
-  for duplicate issue detection, for repository understanding, for CI failure
-  classification, as PR review agent, or to keep architectural memory. While
-  coding models use GPU, planning models can use NPU, ie GPU for code
-  generation and NPU for retrieval, embeddings, classification and
-  summarisation.
-- Each OpenHands conversation should use a dedicated workspace. The
-  current implementation uses a single workspace for all conversations, so
-  context is lost when the container is stopped or restarted. A future
-  improvement is to create a new workspace for each issue, clone the repository
-  and possibly persist it in a volume, so the agent can continue working on an
-  issue even after the container is stopped or restarted.
-- Enable multi-stack support for the AI Engineering workflow, so that an
-  OpenHands agent can work on issues of different repositories hosted in the
-  same Gitea instance.
+- Investigate whether local NPUs could accelerate planning, retrieval,
+  embeddings, classification, and repository analysis workloads while
+  GPUs remain focused on code-generation tasks.
 
 ## Project layout
 

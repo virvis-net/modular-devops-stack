@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.3.0 - AI Engineering improvements
+- Expanded the issue workflow to support multiple `app` repositories in a
+  shared Gitea instance, with repository-aware labels, prompts, and pull
+  requests. The scheduler preserves unrelated labels and prevents duplicate
+  runs when issues have multiple AI labels.
+- Added fresh, persistent per-issue workspaces and repository-specific agent
+  guidance for Go, Laravel, and Vue projects.
+- Added OpenHands agent memory and iterative refinement, with configurable
+  Qwen model profiles.
+- Automated Gitea and Woodpecker setup, and bootstrapped issue labels and
+  webhooks for every visible `app` repository. Issues receive an immediate
+  queue comment when labelled `ai/ready`.
+- Added API architecture blueprints for Go and Laravel and a web application
+  blueprint for Vue, alongside backend and frontend exercises for evaluating
+  AI-assisted changes.
+- Improved the Laravel starter with a conventional directory layout,
+  standardized API exception handling, and updated development tooling. Added
+  Vue API-client and browser telemetry improvements for the cross-stack demo.
+- Updated project framing and documentation for the current multi-stack AI
+  engineering platform.
+
 ## 1.2.0 - AI Engineering capability
 - Added n8n workflows that queue labelled Gitea issues and orchestrate AI
   Engineering jobs.

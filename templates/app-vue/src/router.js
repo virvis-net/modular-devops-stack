@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router';
-import { recordFunnelNavigation } from './telemetry.js';
+import { recordApplicationNavigation } from './telemetry.js';
 import StartView from './views/StartView.vue';
 import DetailsView from './views/DetailsView.vue';
 import CompleteView from './views/CompleteView.vue';
@@ -14,7 +14,7 @@ const router = createRouter({
 });
 
 router.afterEach((to) => {
-  recordFunnelNavigation(String(to.name ?? 'unknown'));
+  recordApplicationNavigation(String(to.name ?? 'unknown'));
 });
 
 export default router;

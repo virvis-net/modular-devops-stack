@@ -1,24 +1,23 @@
 # Laravel API Template
 
-This Laravel 13 / PHP 8.5 backend template is an application option for the
+This Laravel 13 / PHP 8.6 backend template is an application option for the
 Modular DevOps Stack. It uses the `app` image name, container port, health
 checks, CI image publishing, and Flux staging/production flow. Select it when
 rendering the repositories with `./scripts/copy-templates.sh laravel`.
 
 ## Architecture
 
-Each API request follows a consistent flow through five layers:
+This repository follows standard Laravel conventions wherever practical, with
+the usual `app/Http/Controllers`, `Requests`, `Resources`, `Models`, and
+`Services` locations available for application code. API exceptions are
+rendered as JSON responses, including validation failures and missing
+resources.
 
-```text
-Route  →  Controller  →  FormRequest  →  Service  →  Resource
-```
+Detailed architectural guidance, layer responsibilities, conventions, and
+implementation patterns are documented in the
+[API architectural blueprint](docs/architecture/api-blueprint.md).
 
-Routes in `routes/api.php` delegate to Controllers. Controllers thin-wrap HTTP
-concerns and delegate to a FormRequest for validation and a Service for
-endpoint logic. Services handle business operations and return plain data.
-Resources format that data into JSON responses. Application errors return a
-consistent `{"message": "..."}` JSON structure. This minimal reference
-architecture is easy to extend when adding endpoints.
+## Metrics, tracing, and logging
 
 The starter includes a JSON endpoint at `/api/hello`, liveness at `/healthz`,
 readiness at `/readyz`, and Prometheus metrics at `/metrics` on the internal
@@ -85,6 +84,8 @@ In the two-stack Vue/Laravel exercise, this API stack forwards its traces and
 OTLP logs to the frontend stack's central Collector. Open the combined trace
 and use its trace-to-logs link to find the `/api/hello` Monolog record in the
 frontend stack's Grafana.
+
+## Database and cache
 
 The application has Laravel's database and cache integrations configured for
 MariaDB 13.0 and Redis 8.10, which are deployed with the Laravel GitOps
@@ -215,10 +216,13 @@ The Laravel `.devcontainer/compose.infra.yaml` provides a local MariaDB and
 Redis for this app only. These are development-only services and credentials,
 separate from MariaDB 13.0 and Redis 8.10 deployed by this template in Kubernetes.
 Compose keeps this data and network separate from the Modular DevOps Stack.
-MariaDB is published only on localhost port `3307` for desktop database
-clients. In HeidiSQL, connect to host `127.0.0.1`, port `3307`, user `app`,
-password `app`, and database `app`. These credentials are for local
-development only.
+The local-only `compose.local.yaml` publishes MariaDB on localhost port `3307`
+for desktop database clients. In HeidiSQL, connect to host `127.0.0.1`, port
+`3307`, user `app`, password `app`, and database `app`. These credentials are
+for local development only. AI Engineer excludes that local override and
+removes any MariaDB host port mapping in its devcontainer override.
+
+## Worker and scheduler
 
 The Laravel GitOps component also deploys one Redis-backed queue worker per
 environment. It runs `php artisan queue:work` as its container's main process;
@@ -267,6 +271,8 @@ the next tick, Kubernetes skips that tick. Keep scheduled work short or
 dispatch long-running work to the queue. For tasks that need cross-run
 exclusion, use Laravel's `withoutOverlapping()` or `onOneServer()` scheduling
 locks; the configured Redis cache provides the shared lock store.
+
+## Release management
 
 Each Laravel environment has separate Flux reconciliations for its database
 dependencies, migrations, and workloads. The staging CI job updates the image

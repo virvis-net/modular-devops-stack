@@ -9,13 +9,8 @@ services:
       N8N_SECURE_COOKIE: false
       N8N_BLOCK_ENV_ACCESS_IN_NODE: false
       N8N_RESTRICT_FILE_ACCESS_TO: /assets
-      STACK_APP: ${STACK_APP:-go}
       GITEA_ACCESS_TOKEN: ${N8N_GITEA_TOKEN:-}
       GITEA_API_URL: http://host.docker.internal:${GITEA_HTTP_PORT:-3000}/api/v1
-      GITEA_OWNER: ${GITEA_ORG:-}
-      GITEA_REPOSITORY: app
-      GITEA_REPOSITORY_PATH: ${WORKSPACE_DIRECTORY}/app
-      GITEA_REPOSITORY_BRANCH: ${APP_BRANCH:-main}
       OPENHANDS_ACCESS_TOKEN: ${N8N_OPENHANDS_TOKEN}
       OPENHANDS_API_URL: http://host.docker.internal:${OPENHANDS_PORT:-8001}/api
     ports:
@@ -40,8 +35,6 @@ services:
       N8N_API_KEY: ${N8N_API_KEY}
       GITEA_URL: http://scm:3000
       GITEA_API_TOKEN: ${GITEA_API_TOKEN}
-      GITEA_OWNER: ${GITEA_ORG:-}
-      GITEA_REPOSITORY: app
     volumes:
       - ./orchestration/provider/n8n/workflows:/assets/workflows:ro
       - ./orchestration/provider/n8n/datatables:/assets/datatables:ro

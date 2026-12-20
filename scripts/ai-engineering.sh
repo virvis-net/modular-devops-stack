@@ -83,25 +83,22 @@ wait_for_model_host() {
 
 wait_for_workspace() {
   local attempt
+  compose exec -T coding-agent mkdir -p /workspace/ai-engineering ||
+    error "OpenHands cannot create its workspace in the shared Docker volume."
   for attempt in {1..30}; do
-    if compose exec -T coding-agent test -d ${WORKSPACE_DIRECTORY}/app/.git >/dev/null 2>&1; then
+    if compose exec -T coding-agent test -w /workspace/ai-engineering >/dev/null 2>&1; then
       return 0
     fi
     sleep 1
   done
-  error "OpenHands cannot see the Git checkout at ${WORKSPACE_DIRECTORY}/app. Check the Docker Desktop/WSL bind mount, then recreate the coding-agent container."
+  error "OpenHands cannot access its shared workspace volume at /workspace/ai-engineering."
 }
 
 up() {
-  if ! git -C ./workspace/app rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-    error "workspace/app must be a Git clone before starting OpenHands."
-  fi
-
   mkdir -p ./workspace/openhands
   if [[ ! -w ./workspace/openhands ]]; then
     error "workspace/openhands must be writable by the user running this script."
   fi
-
   docker network inspect "$NETWORK_NAME" >/dev/null 2>&1 ||
     docker network create "$NETWORK_NAME" >/dev/null
 
@@ -115,7 +112,7 @@ up() {
       rm --stop --force model-host
   fi
 
-  compose up -d
+  compose up -d --build
 
   if [[ "$OLLAMA_PROVIDER" == container ]]; then
     wait_for_model_host

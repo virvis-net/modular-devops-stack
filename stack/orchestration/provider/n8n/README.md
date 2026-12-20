@@ -7,12 +7,12 @@ AI Engineering labels. It is started together with the AI services by
 
 ## AI workflow
 
-The orchestration provider bootstraps three kinds of resources:
+The orchestration provider bootstraps the following resources:
 
 - `labels/ai.json` defines the exclusive `ai/*` labels used to advertise and
   claim work.
-- `workflows/issue-submitted.json` receives Gitea webhook events and is ready
-  to add immediate queue comments when an issue receives `ai/ready`.
+- `workflows/issue-submitted.json` adds an immediate queue comment when an
+  issue receives `ai/ready`.
 - `workflows/issue-scheduler.json` polls open issues once per minute, allows
   only one issue to be in progress, starts the next issue in queue order, and
   updates labels and issue comments as the conversation progresses.
@@ -34,37 +34,48 @@ the corresponding state instead of accumulating states.
 
 `bootstrap/run.sh` runs both bootstrap programs after n8n starts:
 
-- `deploy_gitea.py` creates or updates the repository labels and never deletes
-  unrelated labels.
+- `deploy_gitea.py` finds every visible Gitea repository named `app`, creates
+  or updates the AI labels and the `AI Engineering issue notifications`
+  webhook in each repository. It adopts an existing Gitea hook already
+  targeting the n8n endpoint, and never deletes unrelated labels or hooks.
 - `deploy_n8n.py` waits for the n8n API, creates missing data tables, deploys
   workflows by name, remaps workflow data-table references to current table
   IDs, and activates workflows when `N8N_ACTIVATE_WORKFLOWS=true`.
 
 Set these values in `.env` before startup:
 
+- `GITEA_API_TOKEN`: token for an account with the **Administrator** role on
+  each `app` repository, which is required to manage its labels and webhook.
 - `N8N_API_KEY`: API key used by the n8n bootstrap.
 - `N8N_GITEA_TOKEN`: Gitea token used by n8n to read issues and labels and to
   leave comments.
 - `N8N_OPENHANDS_TOKEN`: OpenHands session API key used to inspect profiles,
   workspaces, conversations, and to start coding conversations.
+Gitea sends issue events to `http://orchestration:5678/webhook/gitea` over the
+shared Docker network. Its security allowlist explicitly permits that internal
+destination. The bootstrap enables the `issues` event on every visible `app`
+repository and updates that hook on reruns. The polling scheduler
+continues to process queued issues if an individual webhook delivery fails.
 
-The Compose service receives `GITEA_OWNER`, `GITEA_REPOSITORY`,
-`GITEA_REPOSITORY_PATH`, `STACK_APP`, and Ollama/OpenHands connection settings
-as environment variables.
+The scheduler derives repository names from open issues and fetches each
+repository's label IDs at runtime. The Compose service receives Ollama and
+OpenHands connection settings as environment variables.
 
 ## Prompts and agent behavior
 
-The prompt sent to OpenHands is assembled from:
+The generic prompt sent to OpenHands:
 
-- `prompts/ai-engineer.md`: general coding, Git, CI, pull-request, reporting,
-  and stop rules.
-- `prompts/stacks/<app>.md`: stack-specific test, formatter, generator, and
-  dependency rules. `STACK_APP` selects the matching file.
+- `prompts/ai-engineer.md`: provides general coding, Git, CI, pull-request,
+  reporting, and stop rules, and directs the agent to read application guidance
+  in `docs/prompt/` and relevant architecture blueprints in
+  `docs/architecture/` from the issue's repository workspace.
+
+Each app template supplies `docs/prompt/ai-engineer.md` with stack-specific
+test, formatter, generator, dependency, and code-location rules.
 
 Placeholders such as the issue number, title, body, and branch name are
-rendered by the issue-scheduler workflow. The general prompt is separate from
-the application prompt on purpose: shared automation rules remain stable while
-framework-specific commands can evolve independently.
+rendered by the issue-scheduler workflow. Stack-specific guidance lives with
+its app template, so the orchestrator does not need a stack selector.
 
 The prompt directs the agent to use the scripts mounted into OpenHands:
 
@@ -82,8 +93,9 @@ changes:
 - add or rename labels in `labels/`;
 - add a workflow JSON file under `workflows/`;
 - add a `*.schema.json` file under `datatables/` for a new table;
-- adjust prompt rules in `prompts/ai-engineer.md`; or
-- add or update a file under `prompts/stacks/`.
+- adjust shared prompt rules in `prompts/ai-engineer.md`; or
+- update `docs/prompt/ai-engineer.md` or architecture blueprints in an app
+  template.
 
 After changing resources, rerun `./scripts/ai-engineering.sh up`. Workflows are
 adopted and updated by name. Existing data tables are not altered by the

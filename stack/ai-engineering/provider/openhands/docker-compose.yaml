@@ -9,11 +9,14 @@ services:
       XDG_CONFIG_HOME: /projects/.config
       GITEA_ACCESS_TOKEN: ${OPENHANDS_GITEA_TOKEN:-}
       GITEA_API_URL: http://host.docker.internal:${GITEA_HTTP_PORT:-3000}/api/v1
+      GIT_USER_NAME: ${OPENHANDS_GIT_USER:-${GITEA_ADMIN_USER:-}}
+      GIT_USER_EMAIL: ${OPENHANDS_GIT_EMAIL:-${GITEA_ADMIN_EMAIL:-}}
       WOODPECKER_TOKEN: ${OPENHANDS_WOODPECKER_TOKEN:-}
       WOODPECKER_API_URL: http://ci-server:8000/api
-      GITEA_OWNER: ${GITEA_ORG:-}
-      GITEA_REPOSITORY: app
-      GIT_CONFIG_COUNT: "5"
+      HOST_UID: ${OPENHANDS_UID:-1000}
+      HOST_GID: ${OPENHANDS_GID:-1000}
+      AI_ENGINEERING_WORKSPACE_VOLUME: ${STACK_NAME}-ai-engineering-workspaces
+      GIT_CONFIG_COUNT: "4"
       GIT_CONFIG_KEY_0: url.http://scm:3000/.insteadOf
       GIT_CONFIG_VALUE_0: http://localhost:${GITEA_HTTP_PORT:-3000}/
       GIT_CONFIG_KEY_1: http.http://scm:3000/.extraheader
@@ -22,9 +25,6 @@ services:
       GIT_CONFIG_VALUE_2: ssh://git@localhost:${GITEA_SSH_PORT:-2222}/
       GIT_CONFIG_KEY_3: url.http://scm:3000/.insteadOf
       GIT_CONFIG_VALUE_3: ssh://git@${GITEA_SSH_DOMAIN:-host.docker.internal}:${GITEA_SSH_PORT:-2222}/
-      GIT_CONFIG_KEY_4: safe.directory
-      GIT_CONFIG_VALUE_4: ${WORKSPACE_DIRECTORY}/app
-      WORKSPACE_DIRECTORY: ${WORKSPACE_DIRECTORY}
     ports:
       - "${OPENHANDS_PORT:-8001}:8000"
     volumes:
@@ -35,7 +35,7 @@ services:
       - ./ai-engineering/provider/openhands/agent-tools/agent:/opt/agent:ro
       - ./ai-engineering/provider/openhands/agent-tools/ci:/opt/ci:ro
       - ./ai-engineering/provider/openhands/agent-tools/dev:/opt/dev:ro
-      - ${WORKSPACE_DIRECTORY}:${WORKSPACE_DIRECTORY}
+      - ai-engineering-workspaces:/workspace
       - /var/run/docker.sock:/var/run/docker.sock
     user: "${OPENHANDS_UID:-1000}:${OPENHANDS_GID:-1000}"
     group_add:
@@ -54,10 +54,11 @@ services:
     restart: "no"
     entrypoint: ["/bin/sh", "-c"]
     command:
-      - "chown -R ${OPENHANDS_UID:-1000}:${OPENHANDS_GID:-1000} /home/openhands/.openhands /projects"
+      - "mkdir -p /workspace/ai-engineering && chown -R ${OPENHANDS_UID:-1000}:${OPENHANDS_GID:-1000} /home/openhands/.openhands /projects && chown ${OPENHANDS_UID:-1000}:${OPENHANDS_GID:-1000} /workspace /workspace/ai-engineering"
     volumes:
       - openhands-data:/home/openhands/.openhands
       - openhands-projects:/projects
+      - ai-engineering-workspaces:/workspace
     networks:
       - shared
 
@@ -72,7 +73,6 @@ services:
       OPENHANDS_URL: http://coding-agent:8000
       OPENHANDS_API_KEY: ${OPENHANDS_API_KEY}
       OLLAMA_PROVIDER: ${OLLAMA_PROVIDER:-container}
-      WORKSPACE_DIRECTORY: ${WORKSPACE_DIRECTORY}
     volumes:
       - ./ai-engineering/provider/openhands/config:/assets:ro
     networks:
@@ -83,3 +83,5 @@ volumes:
     name: ${STACK_NAME}-openhands-data
   openhands-projects:
     name: ${STACK_NAME}-openhands-projects
+  ai-engineering-workspaces:
+    name: ${STACK_NAME}-ai-engineering-workspaces
