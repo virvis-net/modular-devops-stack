@@ -7,7 +7,7 @@ AI Engineering labels. It is started together with the AI services by
 
 ## AI workflow
 
-The orchestration provider bootstraps three kinds of resources:
+The orchestration provider bootstraps the following resources:
 
 - `labels/ai.json` defines the exclusive `ai/*` labels used to advertise and
   claim work.

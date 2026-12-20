@@ -504,7 +504,14 @@ backups. Prometheus data uses ephemeral pod storage.
 
 ## AI Engineering
 
-The optional AI Engineering setup watches Gitea issues, starts an OpenHands coding agent through n8n, and runs the model in Ollama. Bootstrap jobs configure Gitea labels, n8n workflows and data tables, and OpenHands provider connections, profiles, and workspaces. Dedicated agent scripts handle repository preparation, CI checks, pull-request creation, and stopped-work reporting, leaving the agent to focus on implementing and testing the issue.
+The optional AI Engineering setup watches Gitea issues, starts an OpenHands
+coding agent through n8n, and runs the model in Ollama. Bootstrap jobs
+configure labels and issue webhooks for every visible Gitea repository named
+`app`, n8n workflows and data tables, and OpenHands provider connections,
+profiles, and workspaces. The scheduler resolves each issue's repository, so
+one shared Gitea instance can serve multiple app repositories. Dedicated agent
+scripts handle repository preparation, CI checks, pull-request creation, and
+stopped-work reporting.
 
 Before starting, generate or retrieve these values:
 
@@ -522,9 +529,26 @@ Build and start the AI Engineering services:
 ./scripts/ai-engineering.sh up
 ```
 
-The script starts OpenHands and n8n, pulls the configured Ollama model when needed, and waits for the model host and writable workspace. The one-shot bootstrap jobs run asynchronously and may still be running when the command returns. Check `./scripts/ai-engineering.sh logs` for successful bootstrap completion before submitting work. OpenHands is available at [http://localhost:8001/canvas](http://localhost:8001/canvas) (replace the port with `OPENHANDS_PORT` if you changed it) and n8n at [http://localhost:5678](http://localhost:5678) (replace the port with `N8N_PORT` if you changed it).
+The script starts OpenHands and n8n, pulls the configured Ollama model when
+needed, and waits for the model host and writable workspace. The one-shot
+bootstrap jobs run asynchronously and may still be running when the command
+returns. Check `./scripts/ai-engineering.sh logs` for successful bootstrap
+completion before submitting work. OpenHands is available at
+[http://localhost:8001/canvas](http://localhost:8001/canvas) (replace the port
+with `OPENHANDS_PORT` if you changed it) and n8n at
+[http://localhost:5678](http://localhost:5678) (replace the port with
+`N8N_PORT` if you changed it).
 
-To submit work, create or edit an issue in Gitea with clear, specific instructions and assign the `ai/ready` label. A Gitea webhook posts an immediate queue comment; the scheduler polls open issues every minute and processes the oldest queued issue when no AI job is already in progress. It changes the issue labels to `ai/in-progress`, `ai/review`, or `ai/needs-human` as the work progresses. A successful agent run pushes a branch and opens a pull request; human review and merge are still required.
+To submit work, create or edit an issue in any bootstrapped `app` repository
+with clear, specific instructions and assign the `ai/ready` label. A Gitea
+webhook posts an immediate queue comment; the scheduler polls open issues every
+minute and processes the oldest queued issue when no AI job is already in
+progress. It changes the AI label to `ai/in-progress`, `ai/review`, or
+`ai/needs-human` as work progresses while preserving unrelated issue labels.
+Each attempt gets a fresh repository checkout in its own persistent workspace.
+The agent can refine its implementation iteratively and load its saved memory.
+A successful run pushes a branch and opens a pull request; human review and
+merge are still required.
 
 Stop the AI services without deleting their data:
 
@@ -609,7 +633,11 @@ it.
 
 ### Test the AI Engineer
 
-The AI Engineering workflow can be tested by creating issues in the app repository and assigning the `ai/ready` label. The scheduler will automatically pick up the oldest queued issue, start an OpenHands session, and attempt to implement the requested change. Successful runs create a branch and open a pull request for human review.
+The AI Engineering workflow can be exercised by creating issues in any
+bootstrapped app repository and assigning the `ai/ready` label. The scheduler
+automatically picks up the oldest queued issue, starts an OpenHands session,
+and attempts to implement the requested change. Successful runs create a
+branch and open a pull request for human review.
 
 #### Backend example exercises
 

@@ -35,6 +35,9 @@ in `.env` only if you need to override the detected IDs. A one-shot
 initialization service aligns volume ownership with those IDs.
 
 OpenHands state is stored in the `${STACK_NAME}-openhands-data` Docker volume.
+The configured agent loads saved memory between conversations. The named Ollama
+profiles are configured in `config/profiles/`; `settings.json` selects the
+active profile.
 
 ## Bootstrapped configuration
 

@@ -7,7 +7,11 @@ rendering the repositories with `./scripts/copy-templates.sh laravel`.
 
 ## Architecture
 
-This repository follows standard Laravel conventions wherever practical.
+This repository follows standard Laravel conventions wherever practical, with
+the usual `app/Http/Controllers`, `Requests`, `Resources`, `Models`, and
+`Services` locations available for application code. API exceptions are
+rendered as JSON responses, including validation failures and missing
+resources.
 
 Detailed architectural guidance, layer responsibilities, conventions, and
 implementation patterns are documented in the
