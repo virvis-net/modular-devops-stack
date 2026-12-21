@@ -1,0 +1,339 @@
+{
+  "name": "Issue Label Updated",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "gitea",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "db913564-2890-4e98-82e5-0d304fe79ea4",
+      "name": "Webhook",
+      "webhookId": "6ecdb426-c707-4b9a-92b5-cb4e3b3d11ac"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{\n  `${$env.GITEA_API_URL}/repos/${$('Webhook').item.json.body.repository.full_name}/issues/${$('Webhook').item.json.body.issue.number}/comments`\n}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{\n  'token ' + $env.GITEA_ACCESS_TOKEN\n}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"body\": \"🤖 Issue #{{$json.body.issue.number}} has been queued for AI processing.\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        -112
+      ],
+      "id": "19620078-d496-4252-af6a-764125767a8d",
+      "name": "Leave comment"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "a0536d4e-c499-4b42-a149-2832c198e4dd",
+                    "leftValue": "={{ $json.body.action === 'label_updated' ? ($json.body.issue.labels.find(label => label.name.startsWith('ai/'))?.name ?? '') : '' }}",
+                    "rightValue": "ai/ready",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Ready"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "b371aaf0-f193-4200-a708-a69ccfc098b1",
+                    "leftValue": "={{ $json.body.action === 'label_updated' ? ($json.body.issue.labels.find(label => label.name.startsWith('ai/'))?.name ?? '') : '' }}",
+                    "rightValue": "ai/needs-human",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Needs human"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1520148e-bdcf-4ce3-9030-e7bb36942fee",
+      "name": "Route updated label",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "__AI_ENGINEERING_JOBS_ID__",
+          "mode": "list",
+          "cachedResultName": "ai-engineering_jobs",
+          "cachedResultUrl": "/projects/qfR4UtFku3mmKzTe/datatables/5uKZ891jKmaLcvBL"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "issue_id",
+              "keyValue": "={{ $('Webhook').item.json.body.issue.id }}"
+            },
+            {
+              "keyName": "repository",
+              "keyValue": "={{ $('Webhook').item.json.body.repository.full_name }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "709c7ad7-d993-40e9-a990-7d0511b02a7a",
+      "name": "Get issue attempts",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        96
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(item => item.json).filter(row => row.attempt !== undefined && row.attempt !== null);\nconst phaseOf = row => row.prompt_version?.startsWith('remediation:') ? 'remediation' : row.prompt_version?.startsWith('review:') ? 'review' : 'code';\nconst id = row => Number(row.id ?? row.row_id ?? 0);\nrows.sort((a, b) => id(a) - id(b));\nconst phase = rows.length ? phaseOf(rows.at(-1)) : 'code';\nconst phaseAttempts = rows.filter(row => phaseOf(row) === phase).map(row => Number(row.attempt)).filter(Number.isFinite);\nconst attempt = phaseAttempts.length ? Math.max(...phaseAttempts) : 0;\nconst retryLabel = phase === 'review' ? 'ai/code-review' : phase === 'remediation' ? 'ai/remediation' : 'ai/ready';\nreturn [{ json: { retryLabel, attempt, phase } }];"
+      },
+      "id": "1a6a583d-3d4a-48a2-b39c-7bc09d114bfa",
+      "name": "Decide retry target",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "03903d57-f58f-4dcf-9f48-e76ebbf582a8",
+              "leftValue": "={{ $json.attempt < Number($env.AI_MAX_ATTEMPTS || 5) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "1470fe47-775c-4466-88da-6d2434a66efa",
+      "name": "Should retry?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        896,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ `${$env.GITEA_API_URL}/repos/${$('Webhook').item.json.body.repository.full_name}/labels` }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'token ' + $env.GITEA_ACCESS_TOKEN }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "538488db-72c8-4430-b239-a1fc30b89c94",
+      "name": "Get retry label ID",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1120,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ `${$env.GITEA_API_URL}/repos/${$('Webhook').item.json.body.repository.full_name}/issues/${$('Webhook').item.json.body.issue.number}/labels` }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'token ' + $env.GITEA_ACCESS_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { labels: [$json.find(label => label.name === $('Decide retry target').item.json.retryLabel).id] } }}",
+        "options": {}
+      },
+      "id": "f33abe44-94eb-4a2d-bfff-17b49e8479aa",
+      "name": "Apply retry label",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1344,
+        80
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Route updated label",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route updated label": {
+      "main": [
+        [
+          {
+            "node": "Leave comment",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get issue attempts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leave comment": {
+      "main": [
+        []
+      ]
+    },
+    "Get issue attempts": {
+      "main": [
+        [
+          {
+            "node": "Decide retry target",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decide retry target": {
+      "main": [
+        [
+          {
+            "node": "Should retry?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Should retry?": {
+      "main": [
+        [
+          {
+            "node": "Get retry label ID",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Get retry label ID": {
+      "main": [
+        [
+          {
+            "node": "Apply retry label",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply retry label": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": []
+}

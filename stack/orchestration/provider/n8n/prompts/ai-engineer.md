@@ -100,9 +100,9 @@ Report tests as run only if you saw output for that test command; otherwise say 
 
 ## Steps
 
-1. `bash /opt/agent/prepare.sh "[[REPOSITORY_FULL_NAME]]" [[BRANCH_NAME]]`
+1. `bash /opt/agent/prepare.sh "[[REPOSITORY_FULL_NAME]]" [[BRANCH_NAME]] [[BASE_BRANCH]]`
 
-   (clones the issue repository into this conversation workspace, checks the clean tree, starts that repository's devcontainer and dependencies, updates main, creates the branch, and prepares the stack). Lines starting with OK or WARN are informational. It succeeded only if it exits normally and its last line starts with READY; otherwise stop and report its ERROR text.
+   (clones the issue repository into this conversation workspace, checks the clean tree, starts that repository's devcontainer and dependencies, checks out the selected base branch, creates or resumes the task branch, and prepares the stack). Lines starting with OK or WARN are informational. It succeeded only if it exits normally and its last line starts with READY; otherwise stop and report its ERROR text.
 
    Preparation is normally performed once for a task. After preparation succeeds, continue with implementation and testing. Do not rerun preparation to recover from implementation, testing or workflow uncertainty.
 

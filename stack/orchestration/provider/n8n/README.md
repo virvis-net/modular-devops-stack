@@ -11,8 +11,8 @@ The orchestration provider bootstraps the following resources:
 
 - `labels/ai.json` defines the exclusive `ai/*` labels used to advertise and
   claim work.
-- `workflows/issue-submitted.json` adds an immediate queue comment when an
-  issue receives `ai/ready`.
+- `workflows/issue-label-updated.json` handles issue label updates and adds an
+  immediate queue comment when an issue receives `ai/ready`.
 - `workflows/issue-scheduler.json` polls open issues once per minute, allows
   only one issue to be in progress, starts the next issue in queue order, and
   updates labels and issue comments as the conversation progresses.
@@ -23,9 +23,12 @@ The scheduler uses the following label lifecycle:
 
 1. `ai/ready` makes an issue eligible for processing.
 2. `ai/in-progress` claims it before an OpenHands conversation starts.
-3. `ai/review` marks a successful branch and pull-request result.
-4. `ai/needs-human` marks a failure or a result that needs manual intervention.
-5. `ai/do-not-process` can be added to exclude an issue explicitly.
+3. `ai/code-review` starts an AI review for a verified pull request.
+4. `ai/remediation` starts a follow-up coding pass on the pull request branch.
+5. `ai/review` marks a pull request that needs no further AI changes.
+6. `ai/needs-human` retries the current phase up to `AI_MAX_ATTEMPTS` runs,
+   then marks the issue for manual intervention.
+7. `ai/do-not-process` can be added to exclude an issue explicitly.
 
 Labels are exclusive within the `ai` scope, so adding one moves the issue to
 the corresponding state instead of accumulating states.
@@ -51,6 +54,8 @@ Set these values in `.env` before startup:
   leave comments.
 - `N8N_OPENHANDS_TOKEN`: OpenHands session API key used to inspect profiles,
   workspaces, conversations, and to start coding conversations.
+- `AI_MAX_ATTEMPTS`: maximum number of coding runs for an issue, including the
+  first run in each coding phase (defaults to `5`).
 Gitea sends issue events to `http://orchestration:5678/webhook/gitea` over the
 shared Docker network. Its security allowlist explicitly permits that internal
 destination. The bootstrap enables the `issues` event on every visible `app`
