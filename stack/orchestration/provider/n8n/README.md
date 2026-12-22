@@ -68,19 +68,27 @@ OpenHands connection settings as environment variables.
 
 ## Prompts and agent behavior
 
-The generic prompt sent to OpenHands:
+The scheduler selects a prompt for each agent phase:
 
-- `prompts/ai-engineer.md`: provides general coding, Git, CI, pull-request,
-  reporting, and stop rules, and directs the agent to read application guidance
-  in `docs/prompt/` and relevant architecture blueprints in
-  `docs/architecture/` from the issue's repository workspace.
+- `prompts/ai-engineer.md` handles initial coding from `main`, including tests,
+  commits, CI, and pull request creation.
+- `prompts/ai-code-review.md` prepares a fresh workspace on the existing PR
+  branch, performs a read-only review, and requires a completion marker.
+- `prompts/ai-remediation.md` prepares a separate attempt workspace from the
+  existing PR branch, applies review feedback, and updates the existing PR.
+
+Coding prompts direct the agent to read application guidance in `docs/prompt/`
+and relevant architecture blueprints in `docs/architecture/` from the issue's
+repository workspace. Each app template supplies stack-specific test,
+formatter, generator, dependency, and code-location rules.
 
 Each app template supplies `docs/prompt/ai-engineer.md` with stack-specific
 test, formatter, generator, dependency, and code-location rules.
 
-Placeholders such as the issue number, title, body, and branch name are
-rendered by the issue-scheduler workflow. Stack-specific guidance lives with
-its app template, so the orchestrator does not need a stack selector.
+Placeholders such as the issue number, title, body, review comments, and branch
+names are rendered by the issue-scheduler workflow. Stack-specific guidance
+lives with each app template, so the orchestrator does not need a stack
+selector.
 
 The prompt directs the agent to use the scripts mounted into OpenHands:
 
