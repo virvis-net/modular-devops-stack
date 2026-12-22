@@ -624,7 +624,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"body\": {{ JSON.stringify(\n    $('Select current conversation').first().json.prompt_version.startsWith('review:')\n      ? \"🤖 AI pull request review completed.\\n\\n\" + $('Query final response').item.json.response\n      : \"✅ AI processing completed. The pull request is ready for review.\\n\\n\" + $('Query final response').item.json.response\n  ) }}\n}",
+        "jsonBody": "={\n  \"body\": {{ JSON.stringify(\n    $('Select current conversation').first().json.prompt_version.startsWith('review:')\n      ? $('Check review recommendations').first().json.reviewState === 'required'\n        ? \"🤖 AI pull request review found recommendations.\\n\\n\" + $('Query final response').item.json.response\n        : $('Check review recommendations').first().json.reviewState === 'clear'\n          ? \"🤖 AI pull request review completed with no further changes recommended.\\n\\n\" + $('Query final response').item.json.response\n          : \"⚠️ AI pull request review did not include a completion marker. It will be retried while attempts remain.\\n\\n\" + $('Query final response').item.json.response\n      : \"✅ AI processing completed. The pull request is ready for review.\\n\\n\" + $('Query final response').item.json.response\n  ) }}\n}",
         "options": {}
       },
       "id": "76d250cf-490d-40fd-ba9b-02459aae5d3f",
@@ -992,7 +992,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const response = $('Query final response').first().json.response || '';\nconst phase = $('Select current conversation').first().json.prompt_version.split(':')[0];\nconst nextLabel = phase === 'review'\n  ? (response.includes('CODE_REVIEW_REQUIRED') ? 'ai/remediation' : 'ai/review')\n  : 'ai/code-review';\nreturn [{ json: { nextLabel } }];"
+        "jsCode": "const response = $('Query final response').first().json.response || '';\nconst phase = $('Select current conversation').first().json.prompt_version.split(':')[0];\nconst hasRequired = response.includes('CODE_REVIEW_REQUIRED');\nconst hasClear = response.includes('CODE_REVIEW_CLEAR');\nconst reviewState = hasRequired ? 'required' : hasClear ? 'clear' : 'incomplete';\nconst nextLabel = phase !== 'review'\n  ? 'ai/code-review'\n  : reviewState === 'required'\n    ? 'ai/remediation'\n    : reviewState === 'clear'\n      ? 'ai/review'\n      : 'ai/needs-human';\nreturn [{ json: { nextLabel, reviewState } }];"
       },
       "id": "4c7cfdfb-2960-4b6a-8734-0b866e35ff46",
       "name": "Check review recommendations",
@@ -1326,7 +1326,7 @@
       "main": [
         [
           {
-            "node": "Leave comment Review",
+            "node": "Check review recommendations",
             "type": "main",
             "index": 0
           }
@@ -1421,7 +1421,7 @@
       "main": [
         [
           {
-            "node": "Check review recommendations",
+            "node": "Update completion label",
             "type": "main",
             "index": 0
           }
@@ -1432,7 +1432,7 @@
       "main": [
         [
           {
-            "node": "Update completion label",
+            "node": "Leave comment Review",
             "type": "main",
             "index": 0
           }
