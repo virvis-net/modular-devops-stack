@@ -231,13 +231,26 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ { labels: [$json.find(label => label.name === $('Decide retry target').item.json.retryLabel).id] } }}",
+        "jsonBody": "={{ { labels: [$json.labelId] } }}",
         "options": {}
       },
       "id": "f33abe44-94eb-4a2d-bfff-17b49e8479aa",
       "name": "Apply retry label",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
+      "position": [
+        1568,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const requested = $('Decide retry target').first().json.retryLabel;\nconst labels = $input.all().flatMap(item => Array.isArray(item.json) ? item.json : [item.json]);\nconst label = labels.find(item => item.name === requested);\nif (!label?.id) throw new Error(`Could not resolve Gitea label ID for ${requested}`);\nreturn [{ json: { labelId: label.id, labelName: requested } }];"
+      },
+      "id": "55fc882d-2eef-4e31-b89c-187b2f6d5bd8",
+      "name": "Resolve retry label ID",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "position": [
         1344,
         80
@@ -318,7 +331,7 @@
       "main": [
         [
           {
-            "node": "Apply retry label",
+            "node": "Resolve retry label ID",
             "type": "main",
             "index": 0
           }
@@ -328,6 +341,17 @@
     "Apply retry label": {
       "main": [
         []
+      ]
+    },
+    "Resolve retry label ID": {
+      "main": [
+        [
+          {
+            "node": "Apply retry label",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     }
   },
