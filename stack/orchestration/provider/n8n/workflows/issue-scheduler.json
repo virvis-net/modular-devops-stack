@@ -335,10 +335,10 @@
                 "conditions": [
                   {
                     "leftValue": "={{ $('Query conversation').item.json.execution_status }}",
-                    "rightValue": "succeeded",
+                    "rightValue": "^(finished|succeeded)$",
                     "operator": {
                       "type": "string",
-                      "operation": "equals"
+                      "operation": "regex"
                     },
                     "id": "a1905c91-0a85-4920-8d72-b7d1a37c2b95"
                   }
@@ -360,7 +360,7 @@
                   {
                     "id": "0975b6df-55b6-4d78-bdd8-b635ff83729b",
                     "leftValue": "={{ $('Query conversation').item.json.execution_status }}",
-                    "rightValue": "^(finished|failed|waiting_for_confirmation|error|stuck|cancelled)$",
+                    "rightValue": "^(failed|waiting_for_confirmation|error|stuck|cancelled)$",
                     "operator": {
                       "type": "string",
                       "operation": "regex"
