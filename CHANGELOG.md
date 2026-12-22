@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.4.0 - AI Code Review and Remediation
+- Added an AI pull-request review and remediation workflow. The AI Engineer
+  can review a verified pull request, apply review recommendations in a
+  follow-up run, and mark the pull request ready for human review when no
+  further changes are needed.
+- Added configurable retries for coding phases with the `AI_MAX_ATTEMPTS`
+  setting, and improved issue-label handling so retries can resume the active
+  phase and exhausted attempts are escalated for human intervention.
+- Added Vue template unit tests for the API service and funnel flow, and run
+  them in Woodpecker CI before building the frontend image.
+- Updated OpenHands workspace preparation to support selecting a base branch
+  and checking out an existing pull-request branch for review and remediation.
+
 ## 1.3.0 - AI Engineering improvements
 - Expanded the issue workflow to support multiple `app` repositories in a
   shared Gitea instance, with repository-aware labels, prompts, and pull
