@@ -1,5 +1,5 @@
 steps:
-  build_frontend:
+  test:
     image: node:26-alpine
     commands:
       - |
@@ -8,15 +8,16 @@ steps:
           exit 1
         fi
         npm ci
+        npm test
         npm run build
     when:
       event:
         - push
 
-  build_image:
+  build:
     image: docker:24.0.0
     depends_on:
-      - build_frontend
+      - test
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     environment:
@@ -46,7 +47,7 @@ steps:
   update_gitops:
     image: alpine/git:latest
     depends_on:
-      - build_image
+      - build
     environment:
       GIT_SSH_KEY:
         from_secret: GIT_SSH_KEY
