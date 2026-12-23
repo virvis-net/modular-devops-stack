@@ -29,6 +29,19 @@ The base branch is the existing pull request branch. Preparation must check out 
 - Commit the changes using a plain-words message ending in `(#[[ISSUE_NUMBER]])`.
 - Push the existing branch so its open pull request is updated. Do not create another branch or pull request, and do not close or edit the issue.
 - After pushing, run `bash /opt/ci/ci-status.sh "[[REPOSITORY_FULL_NAME]]"`. If CI is pending, stop and report that state. If it fails because of these changes, fix the failure and rerun CI, at most twice. Report unavailable CI output verbatim.
-- Report the changes, tests, and any recommendations that could not be applied.
+- Report the completed work using these fields on separate lines:
+
+  ```text
+  Issue #[[ISSUE_NUMBER]] — [[ISSUE_TITLE]] ([[REPOSITORY_FULL_NAME]])
+  Branch: [[BRANCH_NAME]]
+  Commit: <full or abbreviated commit SHA> "<commit subject>"
+  Files changed in <commit SHA> (<count>, +<added>/-<removed>): <file list>
+  Tests: <commands and observed results, or why tests were not run>
+  CI: <status, SHA, contexts, pipeline number and URL, or unavailable reason>
+  Fix attempts: <count and result>
+  PR #<number> (<URL>)
+  ```
+
+- Mention any recommendations that could not be applied. Do not invent test, CI, commit, or PR results.
 
 If a provided `/opt` helper covers a workflow step, use it. Do not invoke Docker or Compose directly.

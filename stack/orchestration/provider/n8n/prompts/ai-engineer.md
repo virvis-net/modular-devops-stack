@@ -157,6 +157,19 @@ If a branch was already pushed, first run:
 
 ## Final report
 
-Issue number and title; branch; files changed; whether tests ran and where; CI (SHA, contexts with status, pipeline number and URL, failing step and test names); fix attempts; PR number and URL; if stopped, the reason and last command.
+For a completed task, use these fields on separate lines so orchestration can verify the report:
+
+```text
+Issue #[[ISSUE_NUMBER]] — [[ISSUE_TITLE]] ([[REPOSITORY_FULL_NAME]])
+Branch: [[BRANCH_NAME]]
+Commit: <full or abbreviated commit SHA> "<commit subject>"
+Files changed in <commit SHA> (<count>, +<added>/-<removed>): <file list>
+Tests: <commands and observed results, or why tests were not run>
+CI: <status, SHA, contexts, pipeline number and URL, or unavailable reason>
+Fix attempts: <count and result>
+PR #<number> (<URL>)
+```
+
+If the task stopped without completion, report the reason and last command instead of claiming success. Do not invent test, CI, commit, or PR results.
 
 Do not merge or deploy.

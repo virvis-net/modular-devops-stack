@@ -624,7 +624,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"body\": {{ JSON.stringify(\n    $('Select current conversation').first().json.prompt_version.startsWith('review:')\n      ? $('Check review recommendations').first().json.reviewState === 'required'\n        ? \"🤖 AI pull request review found recommendations.\\n\\n\" + $('Query final response').item.json.response\n        : $('Check review recommendations').first().json.reviewState === 'clear'\n          ? \"🤖 AI pull request review completed with no further changes recommended.\\n\\n\" + $('Query final response').item.json.response\n          : \"⚠️ AI pull request review did not include a completion marker. It will be retried while attempts remain.\\n\\n\" + $('Query final response').item.json.response\n      : \"✅ AI processing completed. The pull request is ready for review.\\n\\n\" + $('Query final response').item.json.response\n  ) }}\n}",
+        "jsonBody": "={\n  \"body\": {{ JSON.stringify(\n    $('Select current conversation').first().json.prompt_version.startsWith('review:')\n      ? $('Check review recommendations').first().json.reviewState === 'required'\n        ? \"🤖 AI pull request review found recommendations.\\n\\n\" + $('Query final response').item.json.response\n        : $('Check review recommendations').first().json.reviewState === 'clear'\n          ? \"🤖 AI pull request review completed with no further changes recommended.\\n\\n\" + $('Query final response').item.json.response\n          : \"⚠️ AI pull request review did not include a completion marker. It will be retried while attempts remain.\\n\\n\" + $('Query final response').item.json.response\n      : $('Check review recommendations').first().json.reportValid\n        ? \"✅ AI processing completed with a valid report. The pull request is ready for review.\\n\\n\" + $('Query final response').item.json.response\n        : \"⚠️ AI processing did not provide a valid completion report. It will be retried while attempts remain. Missing: \" + $('Check review recommendations').first().json.missing.join(', ')\n  ) }}\n}",
         "options": {}
       },
       "id": "76d250cf-490d-40fd-ba9b-02459aae5d3f",
@@ -992,7 +992,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const response = $('Query final response').first().json.response || '';\nconst phase = $('Select current conversation').first().json.prompt_version.split(':')[0];\nconst hasRequired = response.includes('CODE_REVIEW_REQUIRED');\nconst hasClear = response.includes('CODE_REVIEW_CLEAR');\nconst reviewState = hasRequired ? 'required' : hasClear ? 'clear' : 'incomplete';\nconst nextLabel = phase !== 'review'\n  ? 'ai/code-review'\n  : reviewState === 'required'\n    ? 'ai/remediation'\n    : reviewState === 'clear'\n      ? 'ai/review'\n      : 'ai/needs-human';\nreturn [{ json: { nextLabel, reviewState } }];"
+        "jsCode": "const response = $('Query final response').first().json.response || '';\nconst phase = $('Select current conversation').first().json.prompt_version.split(':')[0];\nconst report = $('Validate completion report').first().json;\nconst hasRequired = response.includes('CODE_REVIEW_REQUIRED');\nconst hasClear = response.includes('CODE_REVIEW_CLEAR');\nconst reviewState = hasRequired ? 'required' : hasClear ? 'clear' : 'incomplete';\nconst nextLabel = phase === 'review'\n  ? reviewState === 'required'\n    ? 'ai/remediation'\n    : reviewState === 'clear'\n      ? 'ai/review'\n      : 'ai/needs-human'\n  : report.valid\n    ? 'ai/code-review'\n    : 'ai/needs-human';\nreturn [{ json: { nextLabel, reviewState, reportValid: report.valid, missing: report.missing } }];"
       },
       "id": "4c7cfdfb-2960-4b6a-8734-0b866e35ff46",
       "name": "Check review recommendations",
@@ -1027,6 +1027,19 @@
       "typeVersion": 4.5,
       "position": [
         3136,
+        -192
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const phase = $('Select current conversation').first().json.prompt_version.split(':')[0];\nif (phase === 'review') return [{ json: { valid: true, missing: [] } }];\nconst response = String($('Query final response').first().json.response || '');\nconst issue = $('Select processing issue').first().json;\nconst branch = $('Select current conversation').first().json.branch_name;\nconst missing = [];\nif (!response.toLowerCase().includes(`issue #${issue.number}`.toLowerCase()) || !response.toLowerCase().includes(String(issue.title || '').toLowerCase())) missing.push('issue number and title');\nconst branchLine = response.match(/^Branch:\\s*(.+)$/im)?.[1]?.trim();\nif (branchLine !== branch) missing.push('matching Branch field');\nif (!/^Commit:\\s*[0-9a-f]{7,40}\\b/im.test(response)) missing.push('Commit field with a commit SHA');\nif (!/^Files changed(?: in)?\\b/im.test(response)) missing.push('Files changed field');\nif (!/^Tests(?:\\s*\\([^\\n]*\\))?:\\s*\\S/im.test(response)) missing.push('non-empty Tests field');\nif (!/^CI:\\s*\\S/im.test(response)) missing.push('non-empty CI field');\nif (!/\\bPR\\s+#\\d+\\b/i.test(response) || !/https?:\\/\\/[^\\s)]+/i.test(response)) missing.push('PR number and URL');\nreturn [{ json: { valid: missing.length === 0, missing } }];"
+      },
+      "id": "a6fd966a-935f-4764-9c2a-a0ff1fc3a2f6",
+      "name": "Validate completion report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2464,
         -192
       ]
     }
@@ -1326,7 +1339,7 @@
       "main": [
         [
           {
-            "node": "Check review recommendations",
+            "node": "Validate completion report",
             "type": "main",
             "index": 0
           }
@@ -1442,6 +1455,17 @@
     "Update completion label": {
       "main": [
         []
+      ]
+    },
+    "Validate completion report": {
+      "main": [
+        [
+          {
+            "node": "Check review recommendations",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     }
   },

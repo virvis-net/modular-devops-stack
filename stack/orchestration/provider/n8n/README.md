@@ -30,6 +30,10 @@ The scheduler uses the following label lifecycle:
    then marks the issue for manual intervention.
 7. `ai/do-not-process` can be added to exclude an issue explicitly.
 
+Coding and remediation require both a verified PR and a valid final report
+before the issue enters `ai/code-review`. Code review requires either
+`CODE_REVIEW_REQUIRED` or `CODE_REVIEW_CLEAR` in its final response.
+
 Labels are exclusive within the `ai` scope, so adding one moves the issue to
 the corresponding state instead of accumulating states.
 
@@ -76,6 +80,10 @@ The scheduler selects a prompt for each agent phase:
   branch, performs a read-only review, and requires a completion marker.
 - `prompts/ai-remediation.md` prepares a separate attempt workspace from the
   existing PR branch, applies review feedback, and updates the existing PR.
+
+The scheduler validates the required report fields after coding and
+remediation. A missing or malformed report sends the issue through the normal
+retry limit.
 
 Coding prompts direct the agent to read application guidance in `docs/prompt/`
 and relevant architecture blueprints in `docs/architecture/` from the issue's
