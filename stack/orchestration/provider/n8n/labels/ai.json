@@ -20,7 +20,7 @@
   {
     "name": "ai/code-review",
     "exclusive": true,
-    "color": "5319e7",
+    "color": "0052cc",
     "description": "Queue an AI review of the pull request"
   },
   {
@@ -32,7 +32,7 @@
   {
     "name": "ai/needs-human",
     "exclusive": true,
-    "color": "fbca04",
+    "color": "eb6420",
     "description": "AI could not complete successfully"
   },
   {
