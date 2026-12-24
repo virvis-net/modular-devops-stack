@@ -94,11 +94,11 @@ credentials in Kubernetes Secrets, never in browser configuration.
 
 ## Delivery and runtime
 
-The CI pipeline runs `npm ci` and builds the Vue bundle on pushes. A push to
-`main` builds the production Node image, publishes it, and updates the staging
-image digest in GitOps. The runtime container serves the Vue bundle and the
-OTLP forwarding route. It also exposes `/healthz`, `/readyz`, and Prometheus
-metrics on internal port `9090` for the shared application monitors.
+The CI pipeline runs `npm ci`, `npm test` and builds the Vue bundle on pushes.
+A push to `main` builds the production Node image, publishes it, and updates
+the staging image digest in GitOps. The runtime container serves the Vue bundle
+and the OTLP forwarding route. It also exposes `/healthz`, `/readyz`, and
+Prometheus metrics on internal port `9090` for the shared application monitors.
 
 To connect delivery, push this repository to the Gitea `__GITEA_ORG__/app`
 repository, activate it in Woodpecker, and mark it trusted because the build
@@ -148,3 +148,17 @@ allow that origin in `CORS_ALLOWED_ORIGINS`. The Dev Container is for editing
 and running the UI; browser spans reach the Collector through the deployed
 Node host's telemetry relay, so the full trace demo still uses the deployed
 frontend and API stacks.
+
+## Run the tests
+
+Run the frontend unit and funnel tests from the app repository root:
+
+```sh
+npm test
+```
+
+Tests live under `tests/unit/`, separate from application source. The examples
+use Vitest, Vue Test Utils, and jsdom. The API service tests mock
+runtime configuration and backend responses; the funnel tests exercise route
+navigation, required topic selection, and the final request's success and
+failure states without needing a running API.

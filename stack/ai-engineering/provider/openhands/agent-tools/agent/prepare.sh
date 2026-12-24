@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Clone an issue repository, start its devcontainer, then create the issue branch.
-# Usage: bash /opt/agent/prepare.sh <repository-full-name> <branch-name>
+# Usage: bash /opt/agent/prepare.sh <repository-full-name> <branch-name> [base-branch]
 # Non-destructive: refuses to start on a dirty tree instead of cleaning it.
 set -euo pipefail
 
 REPOSITORY="${1:?usage: prepare.sh <repository-full-name> <branch-name>}"
 BRANCH="${2:?missing branch name}"
+BASE_BRANCH="${3:-main}"
 HOOK_DIR="$(cd "$(dirname "$0")" && pwd)/hooks"
 WORKSPACE_ROOT=/workspace
 
@@ -18,6 +19,7 @@ run()  { bash /opt/dev/run.sh "$@"; }
 [[ "$REPOSITORY" =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]] \
   || fail "repository must be owner/name" 2
 [[ "$BRANCH" =~ ^[A-Za-z0-9._/-]+$ ]] || fail "unsafe branch name" 2
+[[ "$BASE_BRANCH" =~ ^[A-Za-z0-9._/-]+$ ]] || fail "unsafe base branch name" 2
 case "$PWD" in
   "$WORKSPACE_ROOT"/*) AI_ENGINEERING_RELATIVE_PATH="${PWD#"$WORKSPACE_ROOT"}" ;;
   *) fail "conversation workspace must be under $WORKSPACE_ROOT" 2 ;;
@@ -120,12 +122,19 @@ run git config --global --add safe.directory "$DEVCONTAINER_WORKSPACE"
 
 # 4. Branch
 git fetch origin
-git show-ref --verify --quiet "refs/heads/$BRANCH" && fail "branch $BRANCH already exists locally" 7
-git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1 && fail "branch $BRANCH already exists on origin" 7
-git checkout main
-git merge --ff-only origin/main
-git checkout -b "$BRANCH"
-ok "branch $(git branch --show-current) created from $(git rev-parse --short HEAD)"
+git show-ref --verify --quiet "refs/remotes/origin/$BASE_BRANCH" \
+  || fail "base branch $BASE_BRANCH does not exist on origin" 7
+if [[ "$BASE_BRANCH" == "$BRANCH" ]]; then
+  git checkout -B "$BRANCH" "origin/$BASE_BRANCH"
+  git branch --set-upstream-to="origin/$BASE_BRANCH" "$BRANCH"
+  ok "checked out existing branch $BRANCH from origin/$BASE_BRANCH"
+else
+  git show-ref --verify --quiet "refs/heads/$BRANCH" && fail "branch $BRANCH already exists locally" 7
+  git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1 && fail "branch $BRANCH already exists on origin" 7
+  git checkout -B "$BASE_BRANCH" "origin/$BASE_BRANCH"
+  git checkout -b "$BRANCH"
+  ok "branch $(git branch --show-current) created from $(git rev-parse --short HEAD)"
+fi
 
 # 5. Stack-specific preparation (hooks are optional)
 if   [ -f artisan ];      then STACK=laravel

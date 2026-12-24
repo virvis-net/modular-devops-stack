@@ -211,6 +211,10 @@ def deploy_workflow(workflow_path, datatable_mapping):
         )
 
     existing = get_workflow_by_name(name)
+    if not existing and name == "Issue Label Updated":
+        # Reuse the existing webhook workflow so renaming it does not leave an
+        # active duplicate behind in n8n.
+        existing = get_workflow_by_name("Issue Submitted")
 
     if existing:
         workflow_id = existing["id"]

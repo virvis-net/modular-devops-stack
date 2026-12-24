@@ -18,9 +18,21 @@
     "description": "PR created, awaiting human review"
   },
   {
-    "name": "ai/needs-human",
+    "name": "ai/code-review",
+    "exclusive": true,
+    "color": "0052cc",
+    "description": "Queue an AI review of the pull request"
+  },
+  {
+    "name": "ai/remediation",
     "exclusive": true,
     "color": "fbca04",
+    "description": "Apply AI pull request review recommendations"
+  },
+  {
+    "name": "ai/needs-human",
+    "exclusive": true,
+    "color": "eb6420",
     "description": "AI could not complete successfully"
   },
   {

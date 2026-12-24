@@ -38,9 +38,10 @@ backend API and back again.
 An optional AI Engineering layer adds n8n issue orchestration, OpenHands coding
 sessions, and Ollama models. Gitea issues with AI labels are queued and
 processed automatically: the coding agent prepares a branch, implements and
-tests the change, checks CI, and opens a pull request for human review and
-approval. Containerised Ollama or a native host Ollama instance can provide the
-model.
+tests the change, checks CI, and opens a pull request. An AI code-review pass
+can then inspect the pull request, and an AI remediation pass can apply its
+recommendations before the pull request reaches human review and approval.
+Containerised Ollama or a native host Ollama instance can provide the model.
 
 The stack is designed for local development and can run multiple application
 stacks side by side. Shared Gitea, Woodpecker, and registry services, plus
@@ -543,12 +544,15 @@ To submit work, create or edit an issue in any bootstrapped `app` repository
 with clear, specific instructions and assign the `ai/ready` label. A Gitea
 webhook posts an immediate queue comment; the scheduler polls open issues every
 minute and processes the oldest queued issue when no AI job is already in
-progress. It changes the AI label to `ai/in-progress`, `ai/review`, or
-`ai/needs-human` as work progresses while preserving unrelated issue labels.
-Each attempt gets a fresh repository checkout in its own persistent workspace.
-The agent can refine its implementation iteratively and load its saved memory.
-A successful run pushes a branch and opens a pull request; human review and
-merge are still required.
+progress. It changes the AI label through `ai/in-progress`, `ai/code-review`,
+`ai/remediation`, `ai/review`, or `ai/needs-human` as work progresses while
+preserving unrelated issue labels. Initial coding and remediation attempt
+workspaces are persistent and separate; code review uses a fresh workspace on
+the existing pull-request branch. The agent can refine its implementation
+iteratively and load its saved memory. A successful initial coding run creates
+the pull request; remediation updates the existing pull request, and a
+successful code-review pass marks it ready for human review; human approval
+and merge are still required.
 
 Stop the AI services without deleting their data:
 
@@ -637,7 +641,10 @@ The AI Engineering workflow can be exercised by creating issues in any
 bootstrapped app repository and assigning the `ai/ready` label. The scheduler
 automatically picks up the oldest queued issue, starts an OpenHands session,
 and attempts to implement the requested change. Successful runs create a
-branch and open a pull request for human review.
+branch and open a pull request, after which the scheduler queues an AI code
+review. If the review finds recommendations, the scheduler queues an AI
+remediation pass on the existing pull-request branch. A clean review marks the
+pull request ready for human review.
 
 #### Backend example exercises
 

@@ -11,8 +11,8 @@ The orchestration provider bootstraps the following resources:
 
 - `labels/ai.json` defines the exclusive `ai/*` labels used to advertise and
   claim work.
-- `workflows/issue-submitted.json` adds an immediate queue comment when an
-  issue receives `ai/ready`.
+- `workflows/issue-label-updated.json` handles issue label updates and adds an
+  immediate queue comment when an issue receives `ai/ready`.
 - `workflows/issue-scheduler.json` polls open issues once per minute, allows
   only one issue to be in progress, starts the next issue in queue order, and
   updates labels and issue comments as the conversation progresses.
@@ -23,9 +23,16 @@ The scheduler uses the following label lifecycle:
 
 1. `ai/ready` makes an issue eligible for processing.
 2. `ai/in-progress` claims it before an OpenHands conversation starts.
-3. `ai/review` marks a successful branch and pull-request result.
-4. `ai/needs-human` marks a failure or a result that needs manual intervention.
-5. `ai/do-not-process` can be added to exclude an issue explicitly.
+3. `ai/code-review` starts an AI review for a verified pull request.
+4. `ai/remediation` starts a follow-up coding pass on the pull request branch.
+5. `ai/review` marks a pull request that needs no further AI changes.
+6. `ai/needs-human` retries the current phase up to `AI_MAX_ATTEMPTS` runs,
+   then marks the issue for manual intervention.
+7. `ai/do-not-process` can be added to exclude an issue explicitly.
+
+Initial coding and remediation must produce a verified PR and a valid final
+report before the issue enters `ai/code-review`. Code review requires either
+`CODE_REVIEW_REQUIRED` or `CODE_REVIEW_CLEAR` in its final response.
 
 Labels are exclusive within the `ai` scope, so adding one moves the issue to
 the corresponding state instead of accumulating states.
@@ -51,6 +58,8 @@ Set these values in `.env` before startup:
   leave comments.
 - `N8N_OPENHANDS_TOKEN`: OpenHands session API key used to inspect profiles,
   workspaces, conversations, and to start coding conversations.
+- `AI_MAX_ATTEMPTS`: maximum number of runs for the active phase, including the
+  first run (defaults to `5`).
 Gitea sends issue events to `http://orchestration:5678/webhook/gitea` over the
 shared Docker network. Its security allowlist explicitly permits that internal
 destination. The bootstrap enables the `issues` event on every visible `app`
@@ -63,19 +72,31 @@ OpenHands connection settings as environment variables.
 
 ## Prompts and agent behavior
 
-The generic prompt sent to OpenHands:
+The scheduler selects a prompt for each agent phase:
 
-- `prompts/ai-engineer.md`: provides general coding, Git, CI, pull-request,
-  reporting, and stop rules, and directs the agent to read application guidance
-  in `docs/prompt/` and relevant architecture blueprints in
-  `docs/architecture/` from the issue's repository workspace.
+- `prompts/ai-engineer.md` handles initial coding from `main`, including tests,
+  commits, CI, and pull request creation.
+- `prompts/ai-code-review.md` prepares a fresh workspace on the existing PR
+  branch, performs a read-only review, and requires a completion marker.
+- `prompts/ai-remediation.md` prepares a separate attempt workspace from the
+  existing PR branch, applies review feedback, and updates the existing PR.
+
+The scheduler validates the required report fields after coding and
+remediation. A missing or malformed report sends the issue through the normal
+retry limit.
+
+Coding prompts direct the agent to read application guidance in `docs/prompt/`
+and relevant architecture blueprints in `docs/architecture/` from the issue's
+repository workspace. Each app template supplies stack-specific test,
+formatter, generator, dependency, and code-location rules.
 
 Each app template supplies `docs/prompt/ai-engineer.md` with stack-specific
 test, formatter, generator, dependency, and code-location rules.
 
-Placeholders such as the issue number, title, body, and branch name are
-rendered by the issue-scheduler workflow. Stack-specific guidance lives with
-its app template, so the orchestrator does not need a stack selector.
+Placeholders such as the issue number, title, body, review comments, and branch
+names are rendered by the issue-scheduler workflow. Stack-specific guidance
+lives with each app template, so the orchestrator does not need a stack
+selector.
 
 The prompt directs the agent to use the scripts mounted into OpenHands:
 

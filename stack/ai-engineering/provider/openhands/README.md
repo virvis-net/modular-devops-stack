@@ -3,7 +3,8 @@
 This provider runs OpenHands Agent Canvas for manually invoked coding tasks.
 It is kept separate from the normal stack startup by default and is started
 by `./scripts/ai-engineering.sh up`. Conversations are started automatically
-only by the n8n scheduler after an issue receives `ai/ready`.
+by the n8n scheduler after an issue receives `ai/ready`, `ai/code-review`, or
+`ai/remediation`.
 
 The Compose service joins the same external Docker network as Gitea and uses a
 named Docker volume at `/workspace` for per-issue, per-attempt workspaces. The
@@ -76,10 +77,12 @@ The shared scripts mounted below `/opt` keep repository and CI conventions out
 of the issue prompt:
 
 - `agent-tools/agent/prepare.sh` clones the issue repository into the current
-  conversation workspace, starts the repository's devcontainer, updates
-  `main`, and creates the issue branch. Devcontainers should use the shared
-  Compose project name `mds-ai-workspace`, since only one issue is scheduled at
-  a time and the next preparation stops that project's previous containers.
+  conversation workspace, starts the repository's devcontainer, and prepares
+  the selected branch. Initial coding starts from `main`; code review and
+  remediation check out the existing pull-request branch. Devcontainers should
+  use the shared Compose project name `mds-ai-workspace`, since only one issue
+  is scheduled at a time and the next preparation stops that project's previous
+  containers.
   Compose files named `compose.local.yaml` are reserved for local-only settings
   such as published host ports and are omitted by the AI helpers.
 - `agent-tools/agent/reset.sh` and the framework hooks reset or prepare

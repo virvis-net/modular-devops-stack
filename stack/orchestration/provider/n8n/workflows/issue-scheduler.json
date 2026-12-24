@@ -157,7 +157,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const issues = $('Get open issues').all();\n\nconst byNumber = (a, b) => a.json.number - b.json.number;\nconst hasLabel = (item, name) =>\n  (item.json.labels || []).some(label => label.name === name);\n\nreturn {\n  inProgress: issues.filter(i => hasLabel(i, 'ai/in-progress')).sort(byNumber),\n  inQueue: issues.filter(i => hasLabel(i, 'ai/ready')).sort(byNumber),\n};"
+        "jsCode": "const issues = $('Get open issues').all();\nconst byNumber = (a, b) => a.json.number - b.json.number;\nconst hasLabel = (item, name) => (item.json.labels || []).some(label => label.name === name);\nreturn {\n  inProgress: issues.filter(issue => hasLabel(issue, 'ai/in-progress')).sort(byNumber),\n  inQueue: issues.filter(issue =>\n    hasLabel(issue, 'ai/ready') ||\n    hasLabel(issue, 'ai/code-review') ||\n    hasLabel(issue, 'ai/remediation')\n  ).sort(byNumber),\n};"
       },
       "id": "badbfc8f-ee5c-4e81-adef-a432406ebf79",
       "name": "Classify issues",
@@ -170,7 +170,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const repositories = $('Get label repositories').all();\nconst responses = $input.all();\nconst labelsByRepo = {};\n\nif (responses.length !== repositories.length) {\n  throw new Error(`Expected ${repositories.length} repository label responses, got ${responses.length}`);\n}\n\nfor (let index = 0; index < responses.length; index++) {\n  const repository = repositories[index].json.full_name;\n  const response = responses[index].json.labels_json;\n  const labels = typeof response === 'string' ? JSON.parse(response) : response;\n  if (!Array.isArray(labels)) throw new Error(`Labels response for ${repository} is not an array`);\n  labelsByRepo[repository] = {};\n  for (const label of labels) {\n    if (label.name.startsWith('ai/')) labelsByRepo[repository][label.name] = label.id;\n  }\n}\n\nfor (const [repository, labels] of Object.entries(labelsByRepo)) {\n  for (const name of ['ai/ready', 'ai/in-progress', 'ai/needs-human', 'ai/review']) {\n    if (labels[name] === undefined) throw new Error(`Missing ${name} label in ${repository}`);\n  }\n}\n\nreturn { labelsByRepo };"
+        "jsCode": "const repositories = $('Get label repositories').all();\nconst responses = $input.all();\nconst labelsByRepo = {};\n\nif (responses.length !== repositories.length) {\n  throw new Error(`Expected ${repositories.length} repository label responses, got ${responses.length}`);\n}\n\nfor (let index = 0; index < responses.length; index++) {\n  const repository = repositories[index].json.full_name;\n  const response = responses[index].json.labels_json;\n  const labels = typeof response === 'string' ? JSON.parse(response) : response;\n  if (!Array.isArray(labels)) throw new Error(`Labels response for ${repository} is not an array`);\n  labelsByRepo[repository] = {};\n  for (const label of labels) {\n    if (label.name.startsWith('ai/')) labelsByRepo[repository][label.name] = label.id;\n  }\n}\n\nfor (const [repository, labels] of Object.entries(labelsByRepo)) {\n  for (const name of ['ai/ready', 'ai/in-progress', 'ai/needs-human', 'ai/review', 'ai/code-review', 'ai/remediation']) {\n    if (labels[name] === undefined) throw new Error(`Missing ${name} label in ${repository}`);\n  }\n}\n\nreturn { labelsByRepo };"
       },
       "id": "0735ef66-98d9-4640-afa4-dba6717a5853",
       "name": "Classify labels",
@@ -206,7 +206,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const issue = $('Branch name').first().json;\nconst workspaces = $('Get agent workspaces').first().json.workspaces || [];\nconst parent = workspaces.find(workspace => workspace.id === 'workspace/ai-engineering')?.path;\nif (!parent) throw new Error('OpenHands workspace workspace/ai-engineering is not registered');\nconst owner = issue.repository?.owner?.login ?? issue.repository?.owner;\nif (typeof owner !== 'string' || !owner.trim()) throw new Error('Issue has no repository owner');\nif (!/^\\d+$/.test(String(issue.number))) throw new Error('Issue has an invalid number');\nif (!/^\\d+$/.test(String(issue.attempt))) throw new Error('Issue attempt is invalid');\nconst working_dir = `${parent.replace(/\\/+$/, '')}/${owner}-issue-${issue.number}-attempt-${issue.attempt}`;\nconst quote = value => \"'\" + value.replace(/'/g, \"'\\\\''\") + \"'\";\nreturn [{ json: { parent, working_dir, mkdirCommand: `mkdir -p -- ${quote(working_dir)}` } }];"
+        "jsCode": "const issue = $('Branch name').first().json;\nconst workspaces = $('Get agent workspaces').first().json.workspaces || [];\nconst parent = workspaces.find(workspace => workspace.id === 'workspace/ai-engineering')?.path;\nif (!parent) throw new Error('OpenHands workspace workspace/ai-engineering is not registered');\nconst owner = issue.repository?.owner?.login ?? issue.repository?.owner;\nif (typeof owner !== 'string' || !owner.trim()) throw new Error('Issue has no repository owner');\nif (!/^\\d+$/.test(String(issue.number))) throw new Error('Issue has an invalid number');\nif (!/^\\d+$/.test(String(issue.attempt))) throw new Error('Issue attempt is invalid');\nconst working_dir = `${parent.replace(/\\/+$/, '')}/${owner}-issue-${issue.number}-${issue.job_type}-attempt-${issue.attempt}`;\nconst quote = value => \"'\" + value.replace(/'/g, \"'\\\\''\") + \"'\";\nreturn [{ json: { parent, working_dir, mkdirCommand: `mkdir -p -- ${quote(working_dir)}` } }];"
       },
       "id": "6b2b8576-0644-4949-b2d0-26ba547e9370",
       "name": "Build conversation workspace",
@@ -335,12 +335,12 @@
                 "conditions": [
                   {
                     "leftValue": "={{ $('Query conversation').item.json.execution_status }}",
-                    "rightValue": "finished",
+                    "rightValue": "^(finished|succeeded)$",
                     "operator": {
                       "type": "string",
-                      "operation": "equals"
+                      "operation": "regex"
                     },
-                    "id": "19aecd0b-445d-45b5-bc66-8197a6838b8e"
+                    "id": "a1905c91-0a85-4920-8d72-b7d1a37c2b95"
                   }
                 ],
                 "combinator": "and"
@@ -360,7 +360,7 @@
                   {
                     "id": "0975b6df-55b6-4d78-bdd8-b635ff83729b",
                     "leftValue": "={{ $('Query conversation').item.json.execution_status }}",
-                    "rightValue": "^(waiting_for_confirmation|error|stuck)$",
+                    "rightValue": "^(failed|waiting_for_confirmation|error|stuck|cancelled)$",
                     "operator": {
                       "type": "string",
                       "operation": "regex"
@@ -383,33 +383,6 @@
       "position": [
         1344,
         -176
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{\n  `${$env.GITEA_API_URL}/repos/${$('Select processing issue').item.json.repository.full_name}/issues/${$('Select processing issue').item.json.number}/labels`\n}}",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Authorization",
-              "value": "={{\n  'token ' + $env.GITEA_ACCESS_TOKEN\n}}"
-            }
-          ]
-        },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\n  \"labels\": [{{ $('Classify labels').first().json.labelsByRepo[$('Select processing issue').item.json.repository.full_name]['ai/review'] }}]\n}",
-        "options": {}
-      },
-      "id": "2a498d4c-4063-4a1a-a8e8-33b2bbba9263",
-      "name": "Update label Review",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.5,
-      "position": [
-        2240,
-        -192
       ]
     },
     {
@@ -462,8 +435,8 @@
             }
           ]
         },
-        "limit": 1,
-        "orderBy": true
+        "orderBy": true,
+        "returnAll": true
       },
       "id": "49d43d85-2e4a-46f3-94e9-410961125c2b",
       "name": "Get conversation_id",
@@ -596,7 +569,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"body\": \"🚀 AI processing has started. An AI engineer is now working on this issue.\"\n}",
+        "jsonBody": "={\n  \"body\": {{ JSON.stringify(\n    $('Branch name').first().json.job_type === 'review'\n      ? \"🔎 AI code review stage has started.\"\n      : $('Branch name').first().json.job_type === 'remediation'\n        ? \"🛠️ AI remediation stage has started.\"\n        : \"🚀 AI coding stage has started.\"\n  ) }}\n}",
         "options": {}
       },
       "id": "02de1f9b-3e3d-4ff9-b7ac-dadf8a557a52",
@@ -651,7 +624,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"body\": {{ JSON.stringify(\"✅ AI processing completed. The generated changes are ready for review.\\n\\n\" + $('Query final response').item.json.response) }}\n}",
+        "jsonBody": "={\n  \"body\": {{ JSON.stringify(\n    $('Select current conversation').first().json.prompt_version.startsWith('review:')\n      ? $('Check review recommendations').first().json.reviewState === 'required'\n        ? \"🛠️ AI code review found recommendations. The issue is queued for AI remediation.\\n\\n\" + $('Query final response').item.json.response\n        : $('Check review recommendations').first().json.reviewState === 'clear'\n          ? \"✅ AI code review completed with no further changes recommended. The pull request is ready for human review.\\n\\n\" + $('Query final response').item.json.response\n          : \"⚠️ AI code review did not include a completion marker. Manual intervention is needed.\\n\\n\" + $('Query final response').item.json.response\n      : $('Check review recommendations').first().json.reportValid\n        ? \"✅ AI implementation completed with a valid report. The pull request is queued for AI code review.\\n\\n\" + $('Query final response').item.json.response\n        : \"⚠️ AI implementation did not provide a valid completion report. Manual intervention is needed. Missing: \" + $('Check review recommendations').first().json.missing.join(', ')\n  ) }}\n}",
         "options": {}
       },
       "id": "76d250cf-490d-40fd-ba9b-02459aae5d3f",
@@ -679,7 +652,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"body\": \"❌ AI processing failed. The task requires manual intervention.\"\n}",
+        "jsonBody": "={\n  \"body\": \"🛑 AI processing stopped before a pull request was produced. Manual intervention is needed.\"\n}",
         "options": {}
       },
       "id": "a6701c74-900d-41c5-a0d6-128b6ff78d6c",
@@ -775,7 +748,77 @@
     },
     {
       "parameters": {
-        "jsCode": "const issue = $('Select queued issue').first().json;\n\n// \"Always Output Data\" can add an empty item, so keep only real rows\nconst previous = $('Get previous attempts').all()\n  .map(i => i.json)\n  .filter(r => r.attempt !== undefined && r.attempt !== null);\n\nconst attempt = previous.reduce((max, r) => Math.max(max, Number(r.attempt)), 0) + 1;\n\nconst number = Number(issue.number);\nif (!Number.isInteger(number) || number <= 0) {\n  throw new Error(`Invalid issue number: ${issue.number}`);\n}\n\nconst slug = String(issue.title ?? '')\n  .normalize('NFKD')\n  .replace(/[\\u0300-\\u036f]/g, '')\n  .toLowerCase()\n  .replace(/[^a-z0-9]+/g, '-')\n  .replace(/^-+|-+$/g, '');\n\nconst base = slug ? `issue/${number}-${slug}` : `issue/${number}`;\nconst branchName = attempt === 1 ? base : `${base}-attempt-${attempt}`;\n\nreturn [{ json: { ...issue, attempt, branch_name: branchName } }];"
+        "url": "={{ `${$env.GITEA_API_URL}/repos/${$('Select processing issue').item.json.repository.full_name}/pulls?state=all&sort=recentupdate&limit=100` }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'token ' + $env.GITEA_ACCESS_TOKEN }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e2394bc0-18ea-47aa-aae7-5ce1f30fcd23",
+      "name": "Get pull requests",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1568,
+        -416
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const branch = $('Select current conversation').first().json.branch_name;\nconst pullRequests = $input.all().flatMap(item => Array.isArray(item.json) ? item.json : [item.json]);\nconst pullRequest = pullRequests.find(pr => pr.head?.ref === branch);\nreturn [{ json: { pullRequestFound: Boolean(pullRequest), pullRequest } }];"
+      },
+      "id": "4e8fb3a7-bbc2-4342-9805-42efab2e2f57",
+      "name": "Check pull request exists",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1792,
+        -416
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "f47de7ac-41e9-4cca-970b-ad8026eeb290",
+              "leftValue": "={{ $json.pullRequestFound }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "80b2ba95-126c-44de-8234-0567eac459b6",
+      "name": "Did the agent create a PR?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2016,
+        -416
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const issue = $('Select queued issue').first().json;\nconst id = row => Number(row.id ?? row.row_id ?? 0);\nconst previous = $('Get previous attempts').all().map(item => item.json).filter(row => row.attempt !== undefined && row.attempt !== null).sort((a, b) => id(a) - id(b));\nconst hasLabel = name => (issue.labels || []).some(label => label.name === name);\nconst job_type = hasLabel('ai/remediation') ? 'remediation' : hasLabel('ai/code-review') ? 'review' : 'code';\nconst phaseRows = previous.filter(row => row.prompt_version?.startsWith(`${job_type}:`) || (job_type === 'code' && !row.prompt_version?.includes(':')));\nconst attempt = phaseRows.reduce((max, row) => Math.max(max, Number(row.attempt)), 0) + 1;\nlet branch_name;\nif (job_type === 'code') {\n  const number = Number(issue.number);\n  if (!Number.isInteger(number) || number <= 0) throw new Error(`Invalid issue number: ${issue.number}`);\n  const slug = String(issue.title ?? '').normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');\n  const base = slug ? `issue/${number}-${slug}` : `issue/${number}`;\n  branch_name = attempt === 1 ? base : `${base}-attempt-${attempt}`;\n} else {\n  const source = previous.filter(row => row.prompt_version?.startsWith('code:') || row.prompt_version?.startsWith('remediation:') || !row.prompt_version?.includes(':')).at(-1);\n  if (!source?.branch_name) throw new Error(`Cannot start ${job_type} without a recorded coding branch`);\n  branch_name = source.branch_name;\n}\nreturn [{ json: { ...issue, attempt, branch_name, job_type } }];"
       },
       "id": "06bcfcec-2773-4cac-8ed3-bd68d62e28d4",
       "name": "Branch name",
@@ -806,7 +849,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const issue = $('Branch name').first().json; // number, title, body, branch_name\n\nif ($input.all().length !== 1) {\n  throw new Error('Expected 1 generic prompt file, got ' + $input.all().length + '. Check /assets/prompts/ai-engineer.md');\n}\nconst template = (await this.helpers.getBinaryDataBuffer(0, 'prompt_template')).toString('utf8');\n\nif (!issue.title) throw new Error('Issue has no title');\nif (!issue.repository?.full_name) throw new Error('Issue has no repository.full_name');\nif (!issue.branch_name) throw new Error('Issue has no branch_name');\nif (!template.includes('\\n')) {\n  throw new Error('Template has no line breaks: it was probably pasted into a single-line field');\n}\n\n// Wrap in single quotes, escaping any single quote inside the text\nconst shellQuote = (s) => \"'\" + String(s).replace(/'/g, \"'\\\\''\") + \"'\";\n\nconst values = {\n  REPOSITORY_FULL_NAME: issue.repository.full_name,\n  ISSUE_NUMBER: String(issue.number),\n  ISSUE_TITLE: issue.title,\n  ISSUE_TITLE_SHELL: shellQuote(issue.title),\n  BRANCH_NAME: issue.branch_name,\n  ISSUE_BODY: (issue.body || '(no description)')\n    .replace(/\\r\\n/g, '\\n')\n    .replace(/<\\/issue-body>/gi, ''),\n};\n\n// Single pass, accepting {{NAME}} and [[NAME]]. Text inside the issue is never re-scanned.\nconst unknown = [];\nlet replaced = 0;\nconst prompt = template.replace(\n  /\\{\\{\\s*(\\w+)\\s*\\}\\}|\\[\\[\\s*(\\w+)\\s*\\]\\]/g,\n  (m, a, b) => {\n    const key = a || b;\n    if (!Object.hasOwn(values, key)) {\n      unknown.push(key);\n      return m;\n    }\n    replaced++;\n    return values[key];\n  }\n);\nif (unknown.length) {\n  throw new Error(`Unknown placeholders in template: ${unknown.join(', ')}`);\n}\nif (replaced === 0) {\n  throw new Error('Template contains no placeholders');\n}\n\n// Small version stamp so you can tell which template produced which run\nlet h = 5381;\nfor (const ch of template) h = ((h * 33) ^ ch.codePointAt(0)) >>> 0;\n\nreturn [{ json: { ...issue, prompt, prompt_version: h.toString(16) }, pairedItem: { item: 0 } }];"
+        "jsCode": "const issue = $('Branch name').first().json;\nif ($input.all().length !== 1) throw new Error('Expected one prompt template file');\nconst template = (await this.helpers.getBinaryDataBuffer(0, 'prompt_template')).toString('utf8');\nif (!issue.title || !issue.repository?.full_name || !issue.branch_name) throw new Error('Issue is missing prompt fields');\nif (!template.includes('\\n')) throw new Error('Prompt template has no line breaks');\nconst shellQuote = value => \"'\" + String(value).replace(/'/g, \"'\\\\''\") + \"'\";\nconst comments = $('Get issue comments').all()\n  .flatMap(item => Array.isArray(item.json) ? item.json : [item.json])\n  .map(comment => comment.body)\n  .filter(body => typeof body === 'string')\n  .filter(body => body.includes('CODE_REVIEW_REQUIRED') || !/^(?:🤖|✅|🚀|⚠️|❌)/u.test(body.trim()))\n  .join('\\n\\n---\\n\\n')\n  .replace(/<\\/review-feedback>/gi, '');\nconst values = {\n  REPOSITORY_FULL_NAME: issue.repository.full_name,\n  ISSUE_NUMBER: String(issue.number),\n  ISSUE_TITLE: issue.title,\n  ISSUE_TITLE_SHELL: shellQuote(issue.title),\n  BRANCH_NAME: issue.branch_name,\n  BASE_BRANCH: issue.job_type === 'code' ? 'main' : issue.branch_name,\n  ISSUE_BODY: (issue.body || '(no description)')\n    .replace(/\\r\\n/g, '\\n')\n    .replace(/<\\/issue-body>/gi, ''),\n  REVIEW_COMMENTS: comments || '(no review comments were recorded)',\n};\nconst prompt = template.replace(/\\{\\{\\s*(\\w+)\\s*\\}\\}|\\[\\[\\s*(\\w+)\\s*\\]\\]/g, (match, a, b) => {\n  const key = a || b;\n  if (!Object.hasOwn(values, key)) throw new Error(`Unknown placeholder: ${key}`);\n  return values[key];\n});\nlet hash = 5381;\nfor (const character of template) hash = ((hash * 33) ^ character.codePointAt(0)) >>> 0;\nreturn [{ json: { ...issue, prompt, prompt_version: `${issue.job_type}:${hash.toString(16)}` }, pairedItem: { item: 0 } }];"
       },
       "id": "242beb91-e5ac-4d10-860a-a97d17af3d9e",
       "name": "Render prompt",
@@ -854,7 +897,7 @@
     },
     {
       "parameters": {
-        "jsCode": "return [{ json: { path: '/assets/prompts/ai-engineer.md' }, pairedItem: { item: 0 } }];"
+        "jsCode": "const issue = $('Branch name').first().json;\nconst paths = {\n  code: '/assets/prompts/ai-engineer.md',\n  review: '/assets/prompts/ai-code-review.md',\n  remediation: '/assets/prompts/ai-remediation.md',\n};\nconst path = paths[issue.job_type];\nif (!path) throw new Error(`Unknown AI job type: ${issue.job_type}`);\nreturn [{ json: { path }, pairedItem: { item: 0 } }];"
       },
       "id": "24221d17-05b0-4e71-9f29-cbfddbad19d6",
       "name": "Prompt files",
@@ -890,7 +933,7 @@
     },
     {
       "parameters": {
-        "url": "={{\n  `${$env.OPENHANDS_API_URL}/conversations/${$('Get conversation_id').item.json.conversation_id}/agent_final_response`\n}}",
+        "url": "={{\n  `${$env.OPENHANDS_API_URL}/conversations/${$('Select current conversation').item.json.conversation_id}/agent_final_response`\n}}",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -908,6 +951,95 @@
       "typeVersion": 4.5,
       "position": [
         2016,
+        -192
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ `${$env.GITEA_API_URL}/repos/${$('Branch name').item.json.repository.full_name}/issues/${$('Branch name').item.json.number}/comments?limit=100` }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'token ' + $env.GITEA_ACCESS_TOKEN }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f8a8611b-b7ec-42d7-96f5-23c7db1fe75a",
+      "name": "Get issue comments",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1344,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(item => item.json);\nconst id = row => Number(row.id ?? row.row_id ?? 0);\nrows.sort((a, b) => id(a) - id(b));\nconst terminal = new Set(['succeeded', 'finished', 'failed', 'cancelled', 'error', 'stuck', 'waiting_for_confirmation']);\nconst active = rows.filter(row => !terminal.has(row.execution_status)).at(-1) || rows.at(-1);\nif (!active?.conversation_id) throw new Error('No conversation row found for the processing issue');\nreturn [{ json: active }];"
+      },
+      "id": "ad9b1fbc-a5b1-4c64-bab5-b3e399f91c1e",
+      "name": "Select current conversation",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $('Query final response').first().json.response || '';\nconst phase = $('Select current conversation').first().json.prompt_version.split(':')[0];\nconst report = $('Validate completion report').first().json;\nconst hasRequired = response.includes('CODE_REVIEW_REQUIRED');\nconst hasClear = response.includes('CODE_REVIEW_CLEAR');\nconst reviewState = hasRequired ? 'required' : hasClear ? 'clear' : 'incomplete';\nconst nextLabel = phase === 'review'\n  ? reviewState === 'required'\n    ? 'ai/remediation'\n    : reviewState === 'clear'\n      ? 'ai/review'\n      : 'ai/needs-human'\n  : report.valid\n    ? 'ai/code-review'\n    : 'ai/needs-human';\nreturn [{ json: { nextLabel, reviewState, reportValid: report.valid, missing: report.missing } }];"
+      },
+      "id": "4c7cfdfb-2960-4b6a-8734-0b866e35ff46",
+      "name": "Check review recommendations",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2688,
+        -192
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ `${$env.GITEA_API_URL}/repos/${$('Select processing issue').item.json.repository.full_name}/issues/${$('Select processing issue').item.json.number}/labels` }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'token ' + $env.GITEA_ACCESS_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { labels: [$('Classify labels').first().json.labelsByRepo[$('Select processing issue').item.json.repository.full_name][$('Check review recommendations').first().json.nextLabel]] } }}",
+        "options": {}
+      },
+      "id": "6f832b60-43bc-49b6-9aa4-2a7b3b0233da",
+      "name": "Update completion label",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3136,
+        -192
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const phase = $('Select current conversation').first().json.prompt_version.split(':')[0];\nif (phase === 'review') return [{ json: { valid: true, missing: [] } }];\nconst response = String($('Query final response').first().json.response || '');\nconst issue = $('Select processing issue').first().json;\nconst branch = $('Select current conversation').first().json.branch_name;\nconst missing = [];\nif (!response.toLowerCase().includes(`issue #${issue.number}`.toLowerCase()) || !response.toLowerCase().includes(String(issue.title || '').toLowerCase())) missing.push('issue number and title');\nconst branchLine = response.match(/^Branch:\\s*(.+)$/im)?.[1]?.trim();\nif (branchLine !== branch) missing.push('matching Branch field');\nif (!/^Commit:\\s*[0-9a-f]{7,40}\\b/im.test(response)) missing.push('Commit field with a commit SHA');\nif (!/^Files changed(?: in)?\\b/im.test(response)) missing.push('Files changed field');\nif (!/^Tests(?:\\s*\\([^\\n]*\\))?:\\s*\\S/im.test(response)) missing.push('non-empty Tests field');\nif (!/^CI:\\s*\\S/im.test(response)) missing.push('non-empty CI field');\nif (!/\\bPR\\s+#\\d+\\b/i.test(response) || !/https?:\\/\\/[^\\s)]+/i.test(response)) missing.push('PR number and URL');\nreturn [{ json: { valid: missing.length === 0, missing } }];"
+      },
+      "id": "a6fd966a-935f-4764-9c2a-a0ff1fc3a2f6",
+      "name": "Validate completion report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2464,
         -192
       ]
     }
@@ -1068,7 +1200,7 @@
       "main": [
         [
           {
-            "node": "Query final response",
+            "node": "Get pull requests",
             "type": "main",
             "index": 0
           }
@@ -1093,22 +1225,11 @@
         ]
       ]
     },
-    "Update label Review": {
-      "main": [
-        [
-          {
-            "node": "Leave comment Review",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Get conversation_id": {
       "main": [
         [
           {
-            "node": "Query conversation",
+            "node": "Select current conversation",
             "type": "main",
             "index": 0
           }
@@ -1152,7 +1273,7 @@
       "main": [
         [
           {
-            "node": "Prompt files",
+            "node": "Get issue comments",
             "type": "main",
             "index": 0
           }
@@ -1218,7 +1339,47 @@
       "main": [
         [
           {
-            "node": "Update label Review",
+            "node": "Validate completion report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get pull requests": {
+      "main": [
+        [
+          {
+            "node": "Check pull request exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check pull request exists": {
+      "main": [
+        [
+          {
+            "node": "Did the agent create a PR?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Did the agent create a PR?": {
+      "main": [
+        [
+          {
+            "node": "Query final response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update label NeedsHuman",
             "type": "main",
             "index": 0
           }
@@ -1246,43 +1407,71 @@
           }
         ]
       ]
+    },
+    "Get issue comments": {
+      "main": [
+        [
+          {
+            "node": "Prompt files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select current conversation": {
+      "main": [
+        [
+          {
+            "node": "Query conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leave comment Review": {
+      "main": [
+        [
+          {
+            "node": "Update completion label",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check review recommendations": {
+      "main": [
+        [
+          {
+            "node": "Leave comment Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update completion label": {
+      "main": [
+        []
+      ]
+    },
+    "Validate completion report": {
+      "main": [
+        [
+          {
+            "node": "Check review recommendations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "nodeGroups": [
-    {
-      "id": "5beb3036-0fb0-4736-bdcf-22ac8e30c3ed",
-      "name": "Gitea",
-      "nodeIds": [
-        "700c69a9-feb4-4ad1-9e7f-33f18f307941",
-        "e504d7d0-b3e5-4e16-a1b1-10c58ea66de9",
-        "5886eb1d-a30d-4141-8e0d-4a10a9b9944e",
-        "b2e85e71-146c-48bd-a012-81cdd97277d0",
-        "751465e5-f758-43bc-a3c6-272a444bcd4b",
-        "badbfc8f-ee5c-4e81-adef-a432406ebf79",
-        "0735ef66-98d9-4640-afa4-dba6717a5853",
-        "02de1f9b-3e3d-4ff9-b7ac-dadf8a557a52",
-        "c604ac4e-043a-4e5e-a1db-1aa9c451fbd6",
-        "4260cde1-a8b8-47ee-902f-7e546ffc4a06",
-        "49d43d85-2e4a-46f3-94e9-410961125c2b",
-        "b3f7aab1-fb65-4571-ba40-72be0f81ac63",
-        "b64f247c-474f-4bc0-bc83-49da7cd04e11",
-        "2a498d4c-4063-4a1a-a8e8-33b2bbba9263",
-        "f41da2f2-fa4e-44f5-8165-4ea44ca62f19",
-        "59fcebe0-a08c-460b-9a6d-4f466468e7d2",
-        "76d250cf-490d-40fd-ba9b-02459aae5d3f",
-        "a6701c74-900d-41c5-a0d6-128b6ff78d6c",
-        "0aa345c0-09af-48d3-a9fb-916d21807125",
-        "06bcfcec-2773-4cac-8ed3-bd68d62e28d4",
-        "13d51530-49af-40b2-ba2a-38c31b37b45c",
-        "242beb91-e5ac-4d10-860a-a97d17af3d9e",
-        "ab947a19-0819-47c2-aae1-4fb5b0bdb516",
-        "24221d17-05b0-4e71-9f29-cbfddbad19d6",
-        "d8e9451e-5392-4200-bd2f-bc34bb061f3f"
-      ]
-    }
-  ]
+  "nodeGroups": []
 }
