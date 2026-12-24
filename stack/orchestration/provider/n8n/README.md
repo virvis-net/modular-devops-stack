@@ -30,8 +30,8 @@ The scheduler uses the following label lifecycle:
    then marks the issue for manual intervention.
 7. `ai/do-not-process` can be added to exclude an issue explicitly.
 
-Coding and remediation require both a verified PR and a valid final report
-before the issue enters `ai/code-review`. Code review requires either
+Initial coding and remediation must produce a verified PR and a valid final
+report before the issue enters `ai/code-review`. Code review requires either
 `CODE_REVIEW_REQUIRED` or `CODE_REVIEW_CLEAR` in its final response.
 
 Labels are exclusive within the `ai` scope, so adding one moves the issue to
@@ -58,8 +58,8 @@ Set these values in `.env` before startup:
   leave comments.
 - `N8N_OPENHANDS_TOKEN`: OpenHands session API key used to inspect profiles,
   workspaces, conversations, and to start coding conversations.
-- `AI_MAX_ATTEMPTS`: maximum number of coding runs for an issue, including the
-  first run in each coding phase (defaults to `5`).
+- `AI_MAX_ATTEMPTS`: maximum number of runs for the active phase, including the
+  first run (defaults to `5`).
 Gitea sends issue events to `http://orchestration:5678/webhook/gitea` over the
 shared Docker network. Its security allowlist explicitly permits that internal
 destination. The bootstrap enables the `issues` event on every visible `app`
