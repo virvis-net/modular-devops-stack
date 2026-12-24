@@ -569,7 +569,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"body\": \"🚀 AI processing has started. An AI engineer is now working on this issue.\"\n}",
+        "jsonBody": "={\n  \"body\": {{ JSON.stringify(\n    $('Branch name').first().json.job_type === 'review'\n      ? \"🔎 AI code review stage has started.\"\n      : $('Branch name').first().json.job_type === 'remediation'\n        ? \"🛠️ AI remediation stage has started.\"\n        : \"🚀 AI coding stage has started.\"\n  ) }}\n}",
         "options": {}
       },
       "id": "02de1f9b-3e3d-4ff9-b7ac-dadf8a557a52",
@@ -624,7 +624,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"body\": {{ JSON.stringify(\n    $('Select current conversation').first().json.prompt_version.startsWith('review:')\n      ? $('Check review recommendations').first().json.reviewState === 'required'\n        ? \"🤖 AI pull request review found recommendations.\\n\\n\" + $('Query final response').item.json.response\n        : $('Check review recommendations').first().json.reviewState === 'clear'\n          ? \"🤖 AI pull request review completed with no further changes recommended.\\n\\n\" + $('Query final response').item.json.response\n          : \"⚠️ AI pull request review did not include a completion marker. It will be retried while attempts remain.\\n\\n\" + $('Query final response').item.json.response\n      : $('Check review recommendations').first().json.reportValid\n        ? \"✅ AI processing completed with a valid report. The pull request is ready for review.\\n\\n\" + $('Query final response').item.json.response\n        : \"⚠️ AI processing did not provide a valid completion report. It will be retried while attempts remain. Missing: \" + $('Check review recommendations').first().json.missing.join(', ')\n  ) }}\n}",
+        "jsonBody": "={\n  \"body\": {{ JSON.stringify(\n    $('Select current conversation').first().json.prompt_version.startsWith('review:')\n      ? $('Check review recommendations').first().json.reviewState === 'required'\n        ? \"🛠️ AI code review found recommendations. The issue is queued for AI remediation.\\n\\n\" + $('Query final response').item.json.response\n        : $('Check review recommendations').first().json.reviewState === 'clear'\n          ? \"✅ AI code review completed with no further changes recommended. The pull request is ready for human review.\\n\\n\" + $('Query final response').item.json.response\n          : \"⚠️ AI code review did not include a completion marker. Manual intervention is needed.\\n\\n\" + $('Query final response').item.json.response\n      : $('Check review recommendations').first().json.reportValid\n        ? \"✅ AI implementation completed with a valid report. The pull request is queued for AI code review.\\n\\n\" + $('Query final response').item.json.response\n        : \"⚠️ AI implementation did not provide a valid completion report. Manual intervention is needed. Missing: \" + $('Check review recommendations').first().json.missing.join(', ')\n  ) }}\n}",
         "options": {}
       },
       "id": "76d250cf-490d-40fd-ba9b-02459aae5d3f",
@@ -652,7 +652,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"body\": \"⚠️ AI processing did not finish with a pull request or stopped early. The issue will be retried while attempts remain; after the limit, manual intervention is needed.\"\n}",
+        "jsonBody": "={\n  \"body\": \"🛑 AI processing stopped before a pull request was produced. Manual intervention is needed.\"\n}",
         "options": {}
       },
       "id": "a6701c74-900d-41c5-a0d6-128b6ff78d6c",
