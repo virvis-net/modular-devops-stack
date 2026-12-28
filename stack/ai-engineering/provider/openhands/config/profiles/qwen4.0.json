@@ -5,6 +5,5 @@
   "timeout": 1800,
   "stream_idle_timeout": 1800,
   "max_output_tokens": 4096,
-  "reasoning_effort": "low",
-  "native_tool_calling": false
+  "reasoning_effort": "low"
 }

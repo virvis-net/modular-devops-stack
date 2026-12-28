@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.1 - AI Engineering fixes
+- Improved Vue AI Engineering workspace startup by installing npm dependencies
+  in the dev container and adding a dependency readiness health check.
+- Enabled native tool calling for the Qwen 4 profile.
+
 ## 1.4.0 - AI Code Review and Remediation
 - Added an AI pull-request review and remediation workflow. The AI Engineer
   can review a verified pull request, apply review recommendations in a

@@ -1,6 +1,12 @@
 services:
   app:
     working_dir: "/workspace${AI_ENGINEERING_RELATIVE_PATH:?AI_ENGINEERING_RELATIVE_PATH must be set}"
+    command: ["sh", "-c", "npm ci && exec sleep infinity"]
+    healthcheck:
+      test: ["CMD-SHELL", "npm ls --depth=0 >/dev/null 2>&1"]
+      interval: 1s
+      timeout: 5s
+      retries: 120
     volumes:
       - ai-engineering-workspaces:/workspace
 
