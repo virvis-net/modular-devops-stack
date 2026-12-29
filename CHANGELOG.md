@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.2 - Devcontainer fixes
+- Standardized Laravel, Vue, and Go devcontainers on the same host-user
+  approach so files and Git operations use the host user's identity.
+- Enabled Vue and Go devcontainers to use host SSH keys for Git operations.
+- Made host Git user identity available consistently in all app
+  devcontainers without changing the host Git configuration.
+- Fixed Vue and Go SSH Git URL handling so Git operations work from the
+  devcontainers.
+
 ## 1.4.1 - AI Engineering fixes
 - Improved Vue AI Engineering workspace startup by installing npm dependencies
   in the dev container and adding a dependency readiness health check.
