@@ -2,7 +2,13 @@ name: mds-app-vue-dev
 
 services:
   app:
-    image: mcr.microsoft.com/devcontainers/javascript-node:26-bookworm
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      target: devcontainer
+      args:
+        UID: ${HOST_UID:-1000}
+        GID: ${HOST_GID:-1000}
     init: true
     user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     working_dir: /workspace

@@ -3,8 +3,11 @@
   "dockerComposeFile": "compose.yaml",
   "service": "app",
   "runServices": ["app"],
+  "mounts": [
+    "source=${localEnv:HOME}/.ssh,target=/home/devuser/.ssh,type=bind,readonly"
+  ],
   "workspaceFolder": "/workspace",
-  "remoteUser": "node",
+  "remoteUser": "devuser",
   "postCreateCommand": "git config --global 'url.\"ssh://git@host.docker.internal:\".insteadOf' 'ssh://git@localhost:' && git config --local core.sshCommand 'ssh -o HostKeyAlias=localhost' && npm install",
   "forwardPorts": [5173],
   "portsAttributes": {
