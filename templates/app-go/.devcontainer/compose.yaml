@@ -18,7 +18,7 @@ services:
       - "host.docker.internal:host-gateway"
     command: go run ./src
     environment:
-      HOME: /tmp
+      HOME: /home/devuser
       GOCACHE: /tmp/go-build
       GOMODCACHE: /tmp/go-mod
       GOPATH: /tmp/go

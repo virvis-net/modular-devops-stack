@@ -4,7 +4,8 @@
   "service": "app",
   "runServices": ["app"],
   "mounts": [
-    "source=${localEnv:HOME}/.ssh,target=/home/devuser/.ssh,type=bind,readonly"
+    "source=${localEnv:HOME}/.ssh,target=/home/devuser/.ssh,type=bind,readonly",
+    "source=${localEnv:HOME}/.gitconfig,target=/home/devuser/.gitconfig,type=bind,readonly"
   ],
   "workspaceFolder": "/workspace",
   "remoteUser": "devuser",
