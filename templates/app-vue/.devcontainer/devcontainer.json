@@ -9,7 +9,7 @@
   ],
   "workspaceFolder": "/workspace",
   "remoteUser": "devuser",
-  "postCreateCommand": "git config --global --replace-all include.path /home/devuser/.gitconfig.host && git config --global 'url.\"ssh://git@host.docker.internal:\".insteadOf' 'ssh://git@localhost:' && git config --local core.sshCommand 'ssh -o HostKeyAlias=localhost'",
+  "postCreateCommand": "git config --global --replace-all include.path /home/devuser/.gitconfig.host && git config --global url.ssh://git@host.docker.internal:.insteadOf ssh://git@localhost: && git config --local core.sshCommand 'ssh -o HostKeyAlias=localhost'",
   "forwardPorts": [5173],
   "portsAttributes": {
     "5173": {
