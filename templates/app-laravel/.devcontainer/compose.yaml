@@ -22,6 +22,7 @@ services:
         condition: service_healthy
     environment:
       HOME: /home/devuser
+      GIT_CONFIG_GLOBAL: /home/devuser/.gitconfig
       APP_ENV: local
       APP_DEBUG: "true"
       LOG_CHANNEL: stderr

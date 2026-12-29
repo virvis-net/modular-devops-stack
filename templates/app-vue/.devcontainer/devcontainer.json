@@ -5,11 +5,11 @@
   "runServices": ["app"],
   "mounts": [
     "source=${localEnv:HOME}/.ssh,target=/home/devuser/.ssh,type=bind,readonly",
-    "source=${localEnv:HOME}/.gitconfig,target=/home/devuser/.gitconfig,type=bind,readonly"
+    "source=${localEnv:HOME}/.gitconfig,target=/home/devuser/.gitconfig.host,type=bind,readonly"
   ],
   "workspaceFolder": "/workspace",
   "remoteUser": "devuser",
-  "postCreateCommand": "git config --global 'url.\"ssh://git@host.docker.internal:\".insteadOf' 'ssh://git@localhost:' && git config --local core.sshCommand 'ssh -o HostKeyAlias=localhost'",
+  "postCreateCommand": "git config --global --replace-all include.path /home/devuser/.gitconfig.host && git config --global 'url.\"ssh://git@host.docker.internal:\".insteadOf' 'ssh://git@localhost:' && git config --local core.sshCommand 'ssh -o HostKeyAlias=localhost' && npm install",
   "forwardPorts": [5173],
   "portsAttributes": {
     "5173": {

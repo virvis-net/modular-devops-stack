@@ -19,4 +19,5 @@ services:
     command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
     environment:
       HOME: /home/devuser
+      GIT_CONFIG_GLOBAL: /home/devuser/.gitconfig
       npm_config_cache: /tmp/npm-cache
