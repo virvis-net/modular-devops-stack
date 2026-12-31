@@ -18,7 +18,7 @@ ENV PHP_PEAR_INSTALL_DIR=/usr/local/lib/php
 
 RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
     && chmod +x /usr/local/bin/pear /usr/local/bin/pecl \
-    && install-php-extensions mbstring opcache pcntl pdo_mysql pdo_sqlite zip opentelemetry
+    && install-php-extensions intl mbstring opcache pcntl pdo_mysql pdo_sqlite zip opentelemetry
 
 WORKDIR /var/www/html
 
