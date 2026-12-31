@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.3 - Workflow and Laravel fixes
+- Prevented the issue scheduler workflow from terminating when an issue has no
+  comments.
+- Added the PHP `intl` extension to the Laravel template Dockerfile.
+
 ## 1.4.2 - Devcontainer fixes
 - Standardized Laravel, Vue, and Go devcontainers on the same host-user
   approach so files and Git operations use the host user's identity.
